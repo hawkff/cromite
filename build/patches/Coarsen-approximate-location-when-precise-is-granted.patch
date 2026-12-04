@@ -50,8 +50,8 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  .../geolocation/approximate_location.cc       | 670 ++++++++++++++++++
  .../geolocation/approximate_location.h        | 290 ++++++++
  .../approximate_location_unittest.cc          | 560 +++++++++++++++
- .../geolocation/geolocation_service_impl.cc   | 445 +++++++++++-
- .../geolocation_service_impl_unittest.cc      |  71 ++
+ .../geolocation/geolocation_service_impl.cc   | 456 +++++++++++-
+ .../geolocation_service_impl_unittest.cc      | 109 +++
  content/test/BUILD.gn                         |   1 +
  .../geolocation/LocationProviderAdapter.java  |  25 +-
  .../geolocation/LocationProviderAndroid.java  |  91 ++-
@@ -64,7 +64,7 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  .../device/public/mojom/geoposition.mojom     |   9 +
  .../histograms/metadata/history/enums.xml     |   1 +
  .../metadata/history/histograms.xml           |   1 +
- 21 files changed, 2505 insertions(+), 285 deletions(-)
+ 21 files changed, 2554 insertions(+), 285 deletions(-)
  create mode 100644 content/browser/geolocation/approximate_location.cc
  create mode 100644 content/browser/geolocation/approximate_location.h
  create mode 100644 content/browser/geolocation/approximate_location_unittest.cc
@@ -1789,7 +1789,7 @@ diff --git a/content/browser/geolocation/geolocation_service_impl.cc b/content/b
  #include "content/browser/permissions/permission_controller_impl.h"
  #include "content/browser/web_contents/web_contents_impl.h"
  #include "content/common/features.h"
-@@ -37,31 +43,393 @@ namespace content {
+@@ -37,31 +43,404 @@ namespace content {
  // `GeolocationServiceImpl` uses this to track active sessions and manage
  // the browser-side activity count (UI location indicator). Disconnections on
  // either end trigger `OnProxyDisconnected` to update state.
@@ -1989,8 +1989,11 @@ diff --git a/content/browser/geolocation/geolocation_service_impl.cc b/content/b
 +      WebContents* web_contents = GetWebContents();
 +      if (!web_contents || EmulatedGeolocation::SetCount(web_contents) ==
 +                               device_error_set_count_) {
-+        // Android reports errors only when it starts or registers: no fix
-+        // follows until the acquisition restarts.
++        // Android reports errors when it starts or registers. A fix may still
++        // follow (passive-only mode keeps listening, or another client
++        // restarts the acquisition), so the device is asked once more while
++        // the saved error answers, paced.
++        QueryDevice();
 +        if (WaitBeforeImmediateAnswer()) {
 +          return;
 +        }
@@ -2001,6 +2004,12 @@ diff --git a/content/browser/geolocation/geolocation_service_impl.cc b/content/b
 +      // clear subscribed again.
 +      device_error_.reset();
 +    }
++    QueryDevice();
++  }
++
++  // At most one query is outstanding. The device answers it only with a
++  // result it has not reported yet, so asking again after an error waits.
++  void QueryDevice() {
 +    if (device_query_pending_) {
 +      return;
 +    }
@@ -2071,12 +2080,14 @@ diff --git a/content/browser/geolocation/geolocation_service_impl.cc b/content/b
 +
 +  void OnDeviceResult(device::mojom::GeopositionResultPtr result) {
 +    device_query_pending_ = false;
-+    // Recorded whether or not a call still waits: a real device error ends
-+    // the acquisition for this binding. A query still waiting at a restart
-+    // counts for the new acquisition, whose error it may carry.
++    // Recorded whether or not a call still waits: a real device error answers
++    // this binding's later calls until a fix shows the acquisition goes on. A
++    // query still waiting at a restart counts for the new acquisition, whose
++    // error it may carry.
 +    WebContents* web_contents = GetWebContents();
-+    if (result->is_error() && web_contents &&
-+        !EmulatedGeolocation::IsActive(web_contents)) {
++    if (result->is_position()) {
++      device_error_.reset();
++    } else if (web_contents && !EmulatedGeolocation::IsActive(web_contents)) {
 +      device_error_ = result.Clone();
 +      device_error_set_count_ = EmulatedGeolocation::SetCount(web_contents);
 +    }
@@ -2186,7 +2197,7 @@ diff --git a/content/browser/geolocation/geolocation_service_impl.cc b/content/b
    void OnDisconnect() { service_impl_->OnProxyDisconnected(this); }
  
    // `GeolocationServiceImpl` owns `this` (via `active_proxies_`), so
-@@ -69,6 +437,29 @@ class GeolocationServiceImpl::GeolocationProxy
+@@ -69,6 +448,29 @@ class GeolocationServiceImpl::GeolocationProxy
    const raw_ptr<GeolocationServiceImpl> service_impl_;
    mojo::Remote<device::mojom::Geolocation> geolocation_impl_remote_;
    mojo::Receiver<device::mojom::Geolocation> renderer_receiver_;
@@ -2198,8 +2209,8 @@ diff --git a/content/browser/geolocation/geolocation_service_impl.cc b/content/b
 +  bool is_approximate_;
 +  bool denied_ = false;
 +  bool device_query_pending_ = false;
-+  // The hint last sent to the device, and the last real device error of the
-+  // current acquisition with the tab's override count it was recorded at.
++  // The hint last sent to the device, and the last real device error since
++  // the last fix with the tab's override count it was recorded at.
 +  bool forwarded_hint_ = false;
 +  device::mojom::GeopositionResultPtr device_error_;
 +  uint64_t device_error_set_count_ = 0;
@@ -2216,7 +2227,7 @@ diff --git a/content/browser/geolocation/geolocation_service_impl.cc b/content/b
  };
  
  namespace {
-@@ -224,19 +615,30 @@ void GeolocationServiceImpl::CreateGeolocationWithPermissionResult(
+@@ -224,19 +626,30 @@ void GeolocationServiceImpl::CreateGeolocationWithPermissionResult(
    bool has_precise_permission =
        permission_level == GeolocationPermissionLevel::kPrecise;
  
@@ -2250,7 +2261,7 @@ diff --git a/content/browser/geolocation/geolocation_service_impl.cc b/content/b
  
      std::move(callback).Run(blink::mojom::PermissionStatus::GRANTED);
    } else {
-@@ -267,23 +669,46 @@ void GeolocationServiceImpl::CreateGeolocationWithPermissionResult(
+@@ -267,23 +680,46 @@ void GeolocationServiceImpl::CreateGeolocationWithPermissionResult(
  
  void GeolocationServiceImpl::HandlePermissionResultChange(
      PermissionResult permission_result) {
@@ -2300,7 +2311,7 @@ diff --git a/content/browser/geolocation/geolocation_service_impl.cc b/content/b
    geolocation_context->OnPermissionUpdated(requesting_origin_,
                                             permission_level);
  }
-@@ -292,6 +717,8 @@ void GeolocationServiceImpl::OnDisconnected() {
+@@ -292,6 +728,8 @@ void GeolocationServiceImpl::OnDisconnected() {
    // When kGeolocationProxy is enabled, we do not need to perform any cleanup
    // here because active connection lifetimes are managed by the proxies.
    if (!base::FeatureList::IsEnabled(features::kGeolocationProxy) &&
@@ -2369,7 +2380,7 @@ diff --git a/content/browser/geolocation/geolocation_service_impl_unittest.cc b/
    TestFuture<GeopositionResultPtr> result_future;
    geolocation->QueryNextPosition(result_future.GetCallback());
    ASSERT_TRUE(result_future.Get()->is_position());
-@@ -463,6 +492,48 @@ TEST_F(ApproximatePermissionGeolocationServiceTest,
+@@ -463,6 +492,86 @@ TEST_F(ApproximatePermissionGeolocationServiceTest,
    EXPECT_EQ(PermissionStatus::GRANTED, create_geolocation_future.Get());
  }
  
@@ -2413,6 +2424,44 @@ diff --git a/content/browser/geolocation/geolocation_service_impl_unittest.cc b/
 +  ASSERT_TRUE(paced.Get()->is_error());
 +  EXPECT_EQ(device::mojom::GeopositionErrorCode::kPositionUnavailable,
 +            paced.Get()->get_error()->error_code);
++}
++
++// Android may deliver a fix after an error (passive-only mode keeps
++// listening). A watch that got the error gets that fix on the same binding.
++TEST_F(ApproximatePermissionGeolocationServiceTest,
++       FixAfterDeviceErrorReachesWatch) {
++  CreateEmbeddedFrameAndGeolocationService(
++      /*allow_via_permissions_policy=*/true);
++  permission_manager()->SetRequestCallback(
++      base::BindRepeating([](PermissionCallback permission_callback) {
++        std::move(permission_callback)
++            .Run(std::vector{content::PermissionResult(
++                PermissionStatus::GRANTED, PermissionStatusSource::UNSPECIFIED,
++                GeolocationSetting{.approximate = PermissionOption::kAllowed,
++                                   .precise = PermissionOption::kAllowed})});
++      }));
++  mojo::Remote<Geolocation> geolocation;
++  TestFuture<PermissionStatus> create_geolocation_future;
++  service_remote()->CreateGeolocation(
++      geolocation.BindNewPipeAndPassReceiver(), true,
++      blink::mojom::GeolocationAccuracy::kPrecise,
++      create_geolocation_future.GetCallback());
++  ASSERT_EQ(PermissionStatus::GRANTED, create_geolocation_future.Get());
++  UpdateLocationError();
++
++  TestFuture<GeopositionResultPtr> from_device;
++  geolocation->QueryNextPosition(from_device.GetCallback());
++  ASSERT_TRUE(from_device.Get()->is_error());
++  TestFuture<GeopositionResultPtr> replayed;
++  geolocation->QueryNextPosition(replayed.GetCallback());
++  ASSERT_TRUE(replayed.Get()->is_error());
++
++  // The next call waits for the pace; the fix answers it first.
++  TestFuture<GeopositionResultPtr> after_fix;
++  geolocation->QueryNextPosition(after_fix.GetCallback());
++  UpdateLocationMeasuredAfterBinding();
++  ASSERT_TRUE(after_fix.Get()->is_position());
++  EXPECT_EQ(kMockLatitude, after_fix.Get()->get_position()->latitude);
 +}
 +
  TEST_P(GeolocationServiceTest, BrokerDisconnectDoesNotStopActivityCount) {

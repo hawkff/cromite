@@ -24,8 +24,8 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  chrome/android/chrome_java_sources.gni        |    1 +
  .../chrome/browser/SwipeRefreshHandler.java   |   41 +
  ...ActivityTabWebContentsDelegateAndroid.java |   42 +-
- .../compositor/CompositorViewHolder.java      |  394 +++-
- .../ProtectedViewportScrollView.java          | 1701 +++++++++++++++++
+ .../compositor/CompositorViewHolder.java      |  414 +++-
+ .../ProtectedViewportScrollView.java          | 1735 +++++++++++++++++
  .../browser/tab/TabWebContentsObserver.java   |   17 +
  .../browser/flags/ChromeFeatureList.java      |    2 +-
  .../sAndroidProtectedKeyboardGeometry.java    |   35 +
@@ -65,7 +65,7 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  ui/android/overscroll_refresh.h               |    5 +
  ui/android/overscroll_refresh_handler.cc      |   24 +
  ui/android/overscroll_refresh_handler.h       |    5 +
- 44 files changed, 3361 insertions(+), 43 deletions(-)
+ 44 files changed, 3415 insertions(+), 43 deletions(-)
  create mode 100644 chrome/android/java/src/org/chromium/chrome/browser/compositor/ProtectedViewportScrollView.java
  create mode 100644 chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/cromite/sAndroidProtectedKeyboardGeometry.java
  create mode 100644 components/browser_ui/site_settings/android/java/src/org/chromium/components/browser_ui/site_settings/impl/CromiteProtectedKeyboardGeometryContentSetting.java
@@ -369,11 +369,16 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
                  mCompositorView,
                  0,
                  new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-@@ -569,9 +591,10 @@ public class CompositorViewHolder extends FrameLayout
+@@ -569,9 +591,15 @@ public class CompositorViewHolder extends FrameLayout
  
          if (mShowingFullscreen == isInFullscreen) return;
          mShowingFullscreen = isInFullscreen;
 +        mViewportHeightAtFullscreenChange = getViewportSize().y;
++        // Leaving fullscreen with an editable focused shows the controls, which takes an early
++        // capture although no keyboard follows. Let it count the controls that return.
++        if (!mShowingFullscreen && mProtectedViewport != null) {
++            mProtectedViewport.onFullscreenExited();
++        }
  
          if (mSystemUiFullscreenResizeRunnable == null) {
 -            mSystemUiFullscreenResizeRunnable = this::handleWindowInsetChanged;
@@ -381,7 +386,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
          } else {
              assumeNonNull(getHandler()).removeCallbacks(mSystemUiFullscreenResizeRunnable);
          }
-@@ -582,10 +605,29 @@ public class CompositorViewHolder extends FrameLayout
+@@ -582,10 +610,29 @@ public class CompositorViewHolder extends FrameLayout
          //
          // SYSTEM_UI_VIEWPORT_UPDATE_DELAY_MS was chosen by increasing the time until the UI did
          // not reliably jump from updating the viewport too early.
@@ -412,7 +417,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
      private static boolean isFullscreenApiMigrationEnabled() {
          if (ChromeFeatureList.sFullscreenInsetsApiMigration.isEnabled()) return true;
          return DeviceInfo.isAutomotive()
-@@ -816,7 +858,10 @@ public class CompositorViewHolder extends FrameLayout
+@@ -816,7 +863,10 @@ public class CompositorViewHolder extends FrameLayout
                  Tab tab = getCurrentTab();
                  if (tab != null && tab.getWebContents() != null) {
                      notifyVirtualKeyboardOverlayGeometryChangeEvent(
@@ -424,7 +429,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
                  }
              }
          }
-@@ -867,6 +912,8 @@ public class CompositorViewHolder extends FrameLayout
+@@ -867,6 +917,8 @@ public class CompositorViewHolder extends FrameLayout
              PrefService prefService) {
          mActivity = assumeNonNull(windowAndroid.getActivity().get());
          mCompositorView.initNativeCompositor(windowAndroid, tabContentManager);
@@ -433,7 +438,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
  
          if (mControlContainer != null) {
              mCompositorView
-@@ -941,6 +988,11 @@ public class CompositorViewHolder extends FrameLayout
+@@ -941,6 +993,11 @@ public class CompositorViewHolder extends FrameLayout
              if (o.onInterceptTouchEvent(e)) return true;
          }
  
@@ -445,7 +450,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
          if (mLayoutManager == null) return false;
  
          int actionMasked = SPenSupport.convertSPenEventAction(e.getActionMasked());
-@@ -1094,9 +1146,216 @@ public class CompositorViewHolder extends FrameLayout
+@@ -1094,9 +1151,231 @@ public class CompositorViewHolder extends FrameLayout
          return handled;
      }
  
@@ -583,6 +588,14 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
 +            public int getViewportWidth() { return getViewportSize().x; }
 +            @Override
 +            public boolean controlsResizeView() { return mControlsResizeView; }
++            @Override
++            public void onImeAnimationEnd() {
++                // A deferred inset waits for a layout that changes this view's height. Where the
++                // keyboard does not change it (fullscreen with gesture navigation), none comes.
++                if (mDeferredWebContentsHeightInsetUpdate == null) return;
++                commitDeferredWebContentsHeightInsetAfterLayout();
++                updateWebContentsSize(getCurrentTab());
++            }
 +        });
 +        addView(mProtectedViewport, 0,
 +                new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -601,12 +614,19 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
 +     *
 +     * <p>Android can also bring the bar back as a size change of its own just before the
 +     * keyboard's. While the page's editable has the input focus, the bar is outset as well. A bar
-+     * that comes back with no editable focused, as after a swipe, is left to upstream.
++     * that comes back with no editable focused, as after a swipe, is left to upstream. So is the
++     * bar that comes back when fullscreen ends: the persistent mode ends before it returns, and
++     * {@link #mShowingFullscreen} follows only after it.
 +     */
 +    private int protectFullscreenKeyboardInset(
 +            int webContentsHeightInset, boolean protectedDocument) {
 +        if (!mShowingFullscreen || !protectedDocument) return webContentsHeightInset;
-+        if (webContentsHeightInset >= 0 && !isPageEditableFocused()) {
++        if (webContentsHeightInset >= 0
++                && (!isPageEditableFocused()
++                        || mBrowserControlsManager == null
++                        || !mBrowserControlsManager
++                                .getFullscreenManager()
++                                .getPersistentFullscreenMode())) {
 +            return webContentsHeightInset;
 +        }
 +        View rootView = getRootView();
@@ -662,7 +682,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
      public LayoutManagerImpl getLayoutManager() {
          return mLayoutManager;
      }
-@@ -1224,6 +1483,15 @@ public class CompositorViewHolder extends FrameLayout
+@@ -1224,6 +1503,15 @@ public class CompositorViewHolder extends FrameLayout
          ContentView view = tab.getContentView();
          if (webContents == null || view == null) return;
  
@@ -678,7 +698,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
          Point viewportSize = getViewportSize();
          int width = viewportSize.x;
          int height = viewportSize.y;
-@@ -1273,6 +1541,17 @@ public class CompositorViewHolder extends FrameLayout
+@@ -1273,6 +1561,17 @@ public class CompositorViewHolder extends FrameLayout
          // In OVERLAYS_CONTENT/RESIZES_VISUAL, webContentsHeightInset can be negative to
          // outset the WebContents and counter the Android View resize caused by the keyboard.
          int webContentsHeightInset = getEffectiveWebContentsHeightInset();
@@ -696,7 +716,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
          int verticalViewportInsets = controlsInsets + webContentsHeightInset;
  
          int webContentsWidth = width - horizontalViewportInsets;
-@@ -1291,10 +1570,13 @@ public class CompositorViewHolder extends FrameLayout
+@@ -1291,10 +1590,13 @@ public class CompositorViewHolder extends FrameLayout
              boolean keyboardVisible =
                      KeyboardVisibilityDelegate.getInstance().isKeyboardObscuring(this);
  
@@ -714,7 +734,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
                  mLastStableOutsetModeWebContentsHeight = webContentsHeight;
              } else if (mLastStableOutsetModeWebContentsHeight != null) {
                  // Clamp both directions while keyboard state is in flight.
-@@ -1341,6 +1623,30 @@ public class CompositorViewHolder extends FrameLayout
+@@ -1341,6 +1643,30 @@ public class CompositorViewHolder extends FrameLayout
              }
          }
  
@@ -745,7 +765,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
          if (isAttachedToWindow(view)) {
              webContents.setSize(webContentsWidth, webContentsHeight);
  
-@@ -1353,7 +1659,7 @@ public class CompositorViewHolder extends FrameLayout
+@@ -1353,7 +1679,7 @@ public class CompositorViewHolder extends FrameLayout
                                  ? webContentsWidth
                                  : width;
                  notifyVirtualKeyboardOverlayGeometryChangeEvent(
@@ -754,7 +774,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
              }
          } else {
              // Need to call layout() for the following View if it is not attached to the view
-@@ -1388,9 +1694,13 @@ public class CompositorViewHolder extends FrameLayout
+@@ -1388,9 +1714,13 @@ public class CompositorViewHolder extends FrameLayout
       * @param viewportWidth Width of the viewport in px.
       * @param viewportHeight Height of the viewport in px.
       * @param webContents Active WebContent for which this event needs to be fired.
@@ -769,7 +789,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
          assert mVirtualKeyboardMode == VirtualKeyboardMode.OVERLAYS_CONTENT;
  
          int keyboardHeight =
-@@ -1413,6 +1723,17 @@ public class CompositorViewHolder extends FrameLayout
+@@ -1413,6 +1743,17 @@ public class CompositorViewHolder extends FrameLayout
          }
  
          boolean keyboardVisible = keyboardHeight > 0;
@@ -787,7 +807,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
          if (!keyboardVisible && !mHasKeyboardGeometryChangeFired) {
              return;
          }
-@@ -1527,6 +1848,9 @@ public class CompositorViewHolder extends FrameLayout
+@@ -1527,6 +1868,9 @@ public class CompositorViewHolder extends FrameLayout
              boolean bottomControlsMinHeightChanged,
              boolean requestNewFrame,
              boolean isVisibilityForced) {
@@ -797,7 +817,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
          if (!isVisibilityForced && getResourceManager() != null) {
              getResourceManager()
                      .assertResourceExists(AndroidResourceType.DYNAMIC, R.id.control_container);
-@@ -1543,6 +1867,10 @@ public class CompositorViewHolder extends FrameLayout
+@@ -1543,6 +1887,10 @@ public class CompositorViewHolder extends FrameLayout
          }
  
          updateContentViewChildrenDimension();
@@ -808,7 +828,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
      }
  
      @Override
-@@ -1551,7 +1879,10 @@ public class CompositorViewHolder extends FrameLayout
+@@ -1551,7 +1899,10 @@ public class CompositorViewHolder extends FrameLayout
          if (mTabVisible == null) return;
          onBrowserControlsHeightChanged();
          updateWebContentsSize(getCurrentTab());
@@ -819,7 +839,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
      }
  
      @Override
-@@ -1559,6 +1890,7 @@ public class CompositorViewHolder extends FrameLayout
+@@ -1559,6 +1910,7 @@ public class CompositorViewHolder extends FrameLayout
          if (mTabVisible == null) return;
          onBrowserControlsHeightChanged();
          updateWebContentsSize(getCurrentTab());
@@ -827,7 +847,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
          onViewportChanged();
      }
  
-@@ -1964,8 +2296,15 @@ public class CompositorViewHolder extends FrameLayout
+@@ -1964,8 +2316,15 @@ public class CompositorViewHolder extends FrameLayout
  
      @Override
      protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
@@ -843,7 +863,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
      }
  
      @Override
-@@ -2011,6 +2350,8 @@ public class CompositorViewHolder extends FrameLayout
+@@ -2011,6 +2370,8 @@ public class CompositorViewHolder extends FrameLayout
       */
      public void setBrowserControlsManager(BrowserControlsManager manager) {
          mBrowserControlsManager = manager;
@@ -852,7 +872,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
          mBrowserControlsManager.addObserver(this);
          onViewportChanged();
      }
-@@ -2145,7 +2486,8 @@ public class CompositorViewHolder extends FrameLayout
+@@ -2145,7 +2506,8 @@ public class CompositorViewHolder extends FrameLayout
          if (mView == null) return;
          WebContents webContents = getWebContents();
          if (show) {
@@ -862,7 +882,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
                  return;
              }
              // During tab creation, we temporarily add the new tab's view to a FrameLayout to
-@@ -2161,13 +2503,13 @@ public class CompositorViewHolder extends FrameLayout
+@@ -2161,13 +2523,13 @@ public class CompositorViewHolder extends FrameLayout
  
              // CompositorView always has index of 0.
              // TODO(crbug.com/40770763): Look into enforcing the z-order of the views.
@@ -878,7 +898,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
                  updateFocusability(mCanBeFocusable, /* blockDescendants= */ false);
                  // Reclaim focus from the outgoing overlay view before removing it from the
                  // hierarchy. Otherwise, detaching a focused child view triggers ViewRootImpl
-@@ -2177,7 +2519,7 @@ public class CompositorViewHolder extends FrameLayout
+@@ -2177,7 +2539,7 @@ public class CompositorViewHolder extends FrameLayout
                  if (webContents != null && !webContents.isDestroyed()) {
                      assumeNonNull(getContentView()).setVisibility(View.INVISIBLE);
                  }
@@ -887,7 +907,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
              }
          }
      }
-@@ -2195,6 +2537,11 @@ public class CompositorViewHolder extends FrameLayout
+@@ -2195,6 +2557,11 @@ public class CompositorViewHolder extends FrameLayout
  
      @VisibleForTesting
      void onWillShowBrowserControls(boolean viewTransitionOptIn) {
@@ -899,7 +919,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
          // TODO(bokan): Flag guarding potential new behavior
          // https://crbug.com/332331777.
          if (!viewTransitionOptIn && !ChromeFeatureList.sBrowserControlsEarlyResize.isEnabled()) {
-@@ -2251,6 +2598,11 @@ public class CompositorViewHolder extends FrameLayout
+@@ -2251,6 +2618,11 @@ public class CompositorViewHolder extends FrameLayout
  
          mTabVisible = tab;
          mView = newView;
@@ -911,7 +931,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Comp
  
          updateContentOverlayVisibility(mContentOverlayVisiblity);
  
-@@ -2284,7 +2636,11 @@ public class CompositorViewHolder extends FrameLayout
+@@ -2284,7 +2656,11 @@ public class CompositorViewHolder extends FrameLayout
          // set to the default in that case.
          assert mVirtualKeyboardMode != VirtualKeyboardMode.UNSET;
  
@@ -928,7 +948,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/Prot
 new file mode 100644
 --- /dev/null
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/compositor/ProtectedViewportScrollView.java
-@@ -0,0 +1,1701 @@
+@@ -0,0 +1,1735 @@
 +/*
 +    This file is part of Cromite.
 +
@@ -954,6 +974,7 @@ new file mode 100644
 +import android.view.VelocityTracker;
 +import android.view.View;
 +import android.view.ViewConfiguration;
++import android.view.WindowInsets;
 +import android.widget.FrameLayout;
 +import android.widget.ScrollView;
 +
@@ -1066,6 +1087,9 @@ new file mode 100644
 +        int getViewportWidth();
 +
 +        boolean controlsResizeView();
++
++        /** Called when an IME insets animation has ended. */
++        void onImeAnimationEnd();
 +    }
 +
 +    private enum BrowserControlsTrackingMode {
@@ -1277,6 +1301,10 @@ new file mode 100644
 +    // Direction latched at onPrepare(); retained after onEnd() until the next keyboard show.
 +    private boolean mImeClosing;
 +
++    // Whether the IME was shown when the last IME animation ended. Browser UI such as the address
++    // bar can show it without any of the keyboard signals above.
++    private boolean mImeShownAtLastAnimationEnd;
++
 +    // Optional source of IME animation events.
 +    private @Nullable InsetObserver mInsetObserver;
 +
@@ -1316,7 +1344,9 @@ new file mode 100644
 +                public void onPrepare(WindowInsetsAnimationCompat animation) {
 +                    if (!isImeAnimation(animation)) return;
 +                    boolean keyboardWasVisible =
-+                            isProtectedKeyboardResizeWithoutEditableTopControls(getKeyboardInset());
++                            mImeShownAtLastAnimationEnd
++                                    || isProtectedKeyboardResizeWithoutEditableTopControls(
++                                            getKeyboardInset());
 +                    mImeClosing = keyboardWasVisible;
 +                    if (!keyboardWasVisible
 +                            && !mControlsState.mEditableTopControlsActive
@@ -1346,6 +1376,13 @@ new file mode 100644
 +                public void onEnd(WindowInsetsAnimationCompat animation) {
 +                    if (!isImeAnimation(animation)) return;
 +                    mImeAnimationRunning = false;
++                    WindowInsets rootInsets = getRootWindowInsets();
++                    mImeShownAtLastAnimationEnd =
++                            rootInsets != null
++                                    && WindowInsetsCompat.toWindowInsetsCompat(
++                                                    rootInsets, ProtectedViewportScrollView.this)
++                                            .isVisible(WindowInsetsCompat.Type.ime());
++                    if (mProtectionDelegate != null) mProtectionDelegate.onImeAnimationEnd();
 +                    // The animation held the neutral height. Measure it again if it is stale.
 +                    if (mContent.getHeight() > getHeight() && getKeyboardInset() >= 0) {
 +                        requestLayout();
@@ -1460,6 +1497,8 @@ new file mode 100644
 +                || !isAttachedToWindow()) {
 +            return;
 +        }
++        // Animations ended while unregistered are not seen: start from no keyboard.
++        mImeShownAtLastAnimationEnd = false;
 +        mInsetObserver.addWindowInsetsAnimationListener(
 +                mInsetsAnimationListener);
 +    }
@@ -1796,6 +1835,21 @@ new file mode 100644
 +        return isProtectedKeyboardResize(getKeyboardInset()) && snapshot != null
 +                ? snapshot.mBottomMinHeight
 +                : currentValue;
++    }
++
++    /**
++     * Counts the visible bottom controls when fullscreen has ended with no keyboard shown.
++     *
++     * <p>Leaving fullscreen shows the controls while the editable keeps the focus, so {@link
++     * #prepareForKeyboardShow()} captures although no keyboard follows. Its visible bottom
++     * controls are fullscreen's, hidden; the ones that return must be counted. The capture
++     * stays: without it the editable's forced controls would take a fixed one from
++     * fullscreen's unforced state, which counts no controls at all.
++     */
++    public void onFullscreenExited() {
++        if (mImeAnimationRunning || mImeShownAtLastAnimationEnd || getKeyboardInset() < 0) return;
++        // No keyboard follows: the bottom controls are reserved as visible, as at a close.
++        mImeClosing = true;
 +    }
 +
 +    /**
