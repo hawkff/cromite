@@ -127,7 +127,7 @@ License: GPL-3.0-only - https://spdx.org/licenses/GPL-3.0-only.html
 diff --git a/chrome/browser/about_flags.cc b/chrome/browser/about_flags.cc
 --- a/chrome/browser/about_flags.cc
 +++ b/chrome/browser/about_flags.cc
-@@ -9329,6 +9329,7 @@ const FeatureEntry kFeatureEntries[] = {
+@@ -9368,6 +9368,7 @@ const FeatureEntry kFeatureEntries[] = {
       FEATURE_VALUE_TYPE(
           ntp_features::kCustomizeChromeWallpaperSearchInspirationCard)},
  
@@ -135,7 +135,7 @@ diff --git a/chrome/browser/about_flags.cc b/chrome/browser/about_flags.cc
      {"wallpaper-search-settings-visibility",
       flag_descriptions::kWallpaperSearchSettingsVisibilityName,
       flag_descriptions::kWallpaperSearchSettingsVisibilityDescription,
-@@ -9336,6 +9337,7 @@ const FeatureEntry kFeatureEntries[] = {
+@@ -9375,6 +9376,7 @@ const FeatureEntry kFeatureEntries[] = {
       FEATURE_VALUE_TYPE(optimization_guide::features::internal::
                              kWallpaperSearchSettingsVisibility)},
  #endif
@@ -159,7 +159,7 @@ diff --git a/chrome/browser/android/tab_features.cc b/chrome/browser/android/tab
 diff --git a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
 --- a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
 +++ b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
-@@ -481,12 +481,12 @@ signin::IdentityManager* ChromeAutocompleteProviderClient::GetIdentityManager()
+@@ -483,12 +483,12 @@ signin::IdentityManager* ChromeAutocompleteProviderClient::GetIdentityManager()
  
  AutocompleteScoringModelService*
  ChromeAutocompleteProviderClient::GetAutocompleteScoringModelService() const {
@@ -2935,7 +2935,7 @@ diff --git a/third_party/blink/renderer/core/speculation_rules/document_speculat
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
 +++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-@@ -5321,7 +5321,7 @@
+@@ -5324,7 +5324,7 @@
        //
        // It also has some feature params defined throughout the codebase.
        name: "Prerender2",

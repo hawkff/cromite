@@ -327,7 +327,7 @@ diff --git a/components/content_settings/core/browser/content_settings_registry.
 diff --git a/content/browser/renderer_host/navigation_request.cc b/content/browser/renderer_host/navigation_request.cc
 --- a/content/browser/renderer_host/navigation_request.cc
 +++ b/content/browser/renderer_host/navigation_request.cc
-@@ -4857,11 +4857,17 @@ UrlInfo NavigationRequest::GetUrlInfo() {
+@@ -4923,11 +4923,17 @@ UrlInfo NavigationRequest::GetUrlInfo() {
    // Compute the WebExposedIsolationInfo that will be bundled into UrlInfo.
    auto web_exposed_isolation_info = ComputeWebExposedIsolationInfo();
  
@@ -349,7 +349,7 @@ diff --git a/content/browser/renderer_host/navigation_request.cc b/content/brows
 diff --git a/content/browser/renderer_host/render_process_host_impl.cc b/content/browser/renderer_host/render_process_host_impl.cc
 --- a/content/browser/renderer_host/render_process_host_impl.cc
 +++ b/content/browser/renderer_host/render_process_host_impl.cc
-@@ -3884,6 +3884,9 @@ void RenderProcessHostImpl::AppendRendererCommandLine(
+@@ -3890,6 +3890,9 @@ void RenderProcessHostImpl::AppendRendererCommandLine(
    if (IsJitDisabled()) {
      AppendToCommaSeparatedSwitch(
          command_line, blink::switches::kJavaScriptFlags, "--jitless");

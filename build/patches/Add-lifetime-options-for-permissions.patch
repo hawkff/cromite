@@ -1444,7 +1444,7 @@ diff --git a/components/permissions/permission_request_manager.cc b/components/p
    }
  
    NotifyRequestDecided(action);
-@@ -1654,32 +1668,33 @@ PermissionRequestManager::VisitDuplicateRequests(
+@@ -1659,32 +1673,33 @@ PermissionRequestManager::VisitDuplicateRequests(
  void PermissionRequestManager::PermissionGrantedIncludingDuplicates(
      PermissionRequest* request,
      const PromptOptions& prompt_options,
@@ -1488,7 +1488,7 @@ diff --git a/components/permissions/permission_request_manager.cc b/components/p
        request);
  }
  
-@@ -1975,7 +1990,7 @@ void PermissionRequestManager::LogWarningToConsole(const char* message) {
+@@ -1980,7 +1995,7 @@ void PermissionRequestManager::LogWarningToConsole(const char* message) {
  void PermissionRequestManager::DoAutoResponseForTesting() {
    switch (auto_response_for_test_) {
      case ACCEPT_ONCE:

@@ -117,7 +117,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/Tab
 diff --git a/chrome/browser/flags/android/chrome_feature_list.cc b/chrome/browser/flags/android/chrome_feature_list.cc
 --- a/chrome/browser/flags/android/chrome_feature_list.cc
 +++ b/chrome/browser/flags/android/chrome_feature_list.cc
-@@ -480,6 +480,7 @@ const base::Feature* const kFeaturesExposedToJava[] = {
+@@ -481,6 +481,7 @@ const base::Feature* const kFeaturesExposedToJava[] = {
      &kNtpAuroraV2,
      &kNtpMvcRefactor,
      &kNtpVision,
@@ -128,7 +128,7 @@ diff --git a/chrome/browser/flags/android/chrome_feature_list.cc b/chrome/browse
 diff --git a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 --- a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 +++ b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
-@@ -764,6 +764,7 @@ public abstract class ChromeFeatureList {
+@@ -765,6 +765,7 @@ public abstract class ChromeFeatureList {
      public static final String NTP_CUSTOMIZE_WEBUI_ANDROID = "NtpCustomizeWebUiAndroid";
      public static final String NTP_MVC_REFACTOR = "NtpMvcRefactor";
      public static final String NTP_VISION = "NtpVision";

@@ -33,7 +33,7 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 diff --git a/chrome/android/BUILD.gn b/chrome/android/BUILD.gn
 --- a/chrome/android/BUILD.gn
 +++ b/chrome/android/BUILD.gn
-@@ -529,7 +529,7 @@ if (_is_default_toolchain) {
+@@ -533,7 +533,7 @@ if (_is_default_toolchain) {
        "//chrome/browser/ui/android/actions:java",
        "//chrome/browser/ui/android/actions:tabswitcher_java",
        "//chrome/browser/ui/android/ai_overlay_dialog:java",
@@ -42,7 +42,7 @@ diff --git a/chrome/android/BUILD.gn b/chrome/android/BUILD.gn
        "//chrome/browser/ui/android/appmenu:factory_java",
        "//chrome/browser/ui/android/appmenu:java",
        "//chrome/browser/ui/android/bars_common:java",
-@@ -1269,7 +1269,7 @@ if (_is_default_toolchain) {
+@@ -1273,7 +1273,7 @@ if (_is_default_toolchain) {
        "//chrome/browser/translate/android:junit",
        "//chrome/browser/ttc/android:junit",
        "//chrome/browser/ui/android/actions:junit",
@@ -62,7 +62,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/Tab
  import org.chromium.chrome.browser.ui.appmenu.AppMenuBlocker;
  import org.chromium.chrome.browser.ui.appmenu.AppMenuDelegate;
  import org.chromium.chrome.browser.ui.bottombar.BottomBarConfigUtils;
-@@ -3218,14 +3217,6 @@ public class TabbedRootUiCoordinator extends RootUiCoordinator {
+@@ -3219,14 +3218,6 @@ public class TabbedRootUiCoordinator extends RootUiCoordinator {
              return true;
          }
  

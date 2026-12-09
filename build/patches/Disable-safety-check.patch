@@ -243,7 +243,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/search
 diff --git a/chrome/browser/android/BUILD.gn b/chrome/browser/android/BUILD.gn
 --- a/chrome/browser/android/BUILD.gn
 +++ b/chrome/browser/android/BUILD.gn
-@@ -783,7 +783,6 @@ if (is_android) {
+@@ -784,7 +784,6 @@ if (is_android) {
        "//chrome/browser/recent_tabs:jni_headers",
        "//chrome/browser/regional_capabilities",
        "//chrome/browser/safe_browsing/android:safe_browsing_enums",

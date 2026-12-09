@@ -13,7 +13,7 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 diff --git a/chrome/browser/glic/BUILD.gn b/chrome/browser/glic/BUILD.gn
 --- a/chrome/browser/glic/BUILD.gn
 +++ b/chrome/browser/glic/BUILD.gn
-@@ -1452,6 +1452,11 @@ if (!is_android) {
+@@ -1460,6 +1460,11 @@ if (!is_android) {
        "//content/test:test_support",
        "//ui/display:test_support",
      ]

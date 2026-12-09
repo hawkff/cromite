@@ -23,7 +23,7 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
 --- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
 +++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
-@@ -221,6 +221,9 @@ public class UrlBar extends AutocompleteEditText {
+@@ -223,6 +223,9 @@ public class UrlBar extends AutocompleteEditText {
       */
      private @Nullable String mAccessibilityWarning;
  
@@ -33,7 +33,7 @@ diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/brow
      protected boolean mRequestingAutofillStructure;
  
      /** Delegate used to communicate with the content side and the parent layout. */
-@@ -1072,9 +1075,35 @@ public class UrlBar extends AutocompleteEditText {
+@@ -1109,9 +1112,35 @@ public class UrlBar extends AutocompleteEditText {
          sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
      }
  
@@ -129,7 +129,7 @@ diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/brow
          } else if (propertyKey == UrlBarProperties.TEXT_CHANGE_LISTENER) {
              view.setTextChangeListener(model.get(UrlBarProperties.TEXT_CHANGE_LISTENER));
          } else if (propertyKey == UrlBarProperties.TEXT_COLOR) {
-@@ -134,7 +134,7 @@ class UrlBarViewBinder {
+@@ -136,7 +136,7 @@ class UrlBarViewBinder {
              view.setPaddingRelative(
                      view.getPaddingStart(), verticalPadding, view.getPaddingEnd(), verticalPadding);
              view.setUseSmallTextHeight(useSmallText);

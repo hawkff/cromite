@@ -318,7 +318,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/AdaptiveTool
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java b/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
-@@ -135,7 +135,6 @@ import org.chromium.chrome.browser.ntp_customization.NtpCustomizationUtils;
+@@ -136,7 +136,6 @@ import org.chromium.chrome.browser.ntp_customization.NtpCustomizationUtils;
  import org.chromium.chrome.browser.ntp_customization.edge_to_edge.TopInsetCoordinator;
  import org.chromium.chrome.browser.omnibox.OmniboxChipManager;
  import org.chromium.chrome.browser.omnibox.suggestions.action.OmniboxActionDelegateImpl;
@@ -326,7 +326,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordi
  import org.chromium.chrome.browser.open_in_app.OpenInAppEntryPoint;
  import org.chromium.chrome.browser.open_in_app.OpenInAppMenuItemProvider;
  import org.chromium.chrome.browser.overlay_panel.PanelState;
-@@ -409,7 +408,6 @@ public class RootUiCoordinator
+@@ -410,7 +409,6 @@ public class RootUiCoordinator
      private @Nullable LayoutManagerImpl mLayoutManager;
      protected OneshotSupplier<ToolbarIntentMetadata> mIntentMetadataOneshotSupplier;
      protected OneshotSupplierImpl<Boolean> mPromoShownOneshotSupplier = new OneshotSupplierImpl<>();
@@ -334,7 +334,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordi
      private @Nullable MediaCaptureOverlayController mCaptureController;
      private @Nullable ScrollCaptureManager mScrollCaptureManager;
      private @Nullable HandoffController mHandoffController;
-@@ -1012,9 +1010,6 @@ public class RootUiCoordinator
+@@ -1013,9 +1011,6 @@ public class RootUiCoordinator
          }
  
          if (mToolbarManager != null) {
@@ -344,7 +344,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordi
              mToolbarManager.destroy();
              mToolbarManager = null;
          }
-@@ -2312,28 +2307,10 @@ public class RootUiCoordinator
+@@ -2321,28 +2316,10 @@ public class RootUiCoordinator
                  mToolbarManager.getToolbar().disableMenuButton();
              }
  
@@ -376,7 +376,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordi
 diff --git a/chrome/browser/ui/android/omnibox/BUILD.gn b/chrome/browser/ui/android/omnibox/BUILD.gn
 --- a/chrome/browser/ui/android/omnibox/BUILD.gn
 +++ b/chrome/browser/ui/android/omnibox/BUILD.gn
-@@ -226,7 +226,6 @@ android_library("java") {
+@@ -228,7 +228,6 @@ android_library("java") {
      "java/src/org/chromium/chrome/browser/omnibox/suggestions/tail/TailSuggestionViewBinder.java",
      "java/src/org/chromium/chrome/browser/omnibox/suggestions/tail/TailSuggestionViewProperties.java",
      "java/src/org/chromium/chrome/browser/omnibox/voice/VoicePlateIntegration.java",

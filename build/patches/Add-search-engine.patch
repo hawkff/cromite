@@ -14,13 +14,13 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  .../cromite/cromite_prepopulated_engines.json |  37 ++++++++++++++++++
  .../search_engine_choice_utils.cc             |   5 +--
  .../search_engines/search_engine_type.h       |   5 +++
- .../template_url_prepopulate_data.cc          |  21 +++++++++-
+ .../template_url_prepopulate_data.cc          |  23 ++++++++++-
  .../template_url_prepopulate_data.h           |   9 -----
  tools/json_to_struct/json_to_struct.gni       |   9 +++++
  tools/json_to_struct/json_to_struct.py        |  27 ++++++++++---
  tools/json_to_struct/struct_generator.py      |  12 ++++--
  tools/variations/fieldtrial_to_struct.py      |   1 +
- 12 files changed, 117 insertions(+), 24 deletions(-)
+ 12 files changed, 119 insertions(+), 24 deletions(-)
  create mode 100644 components/resources/default_100_percent/search_engine_choice/default_favicon.png
  create mode 100644 components/search_engines/cromite/BUILD.gn
  create mode 100644 components/search_engines/cromite/cromite_prepopulated_engines.json
@@ -194,7 +194,7 @@ diff --git a/components/search_engines/template_url_prepopulate_data.cc b/compon
      PrefService& prefs,
      const std::vector<raw_ptr<const PrepopulatedEngine>>&
          regional_prepopulated_engines) {
-@@ -197,6 +199,17 @@ std::vector<std::unique_ptr<TemplateURLData>> GetPrepopulatedEngines(
+@@ -197,6 +199,18 @@ std::vector<std::unique_ptr<TemplateURLData>> GetPrepopulatedEngines(
                          &PrepopulatedEngineToTemplateURLData);
  }
  
@@ -206,13 +206,14 @@ diff --git a/components/search_engines/template_url_prepopulate_data.cc b/compon
 +      GetPrepopulatedEnginesChromium(prefs, regional_prepopulated_engines);
 +  t_urls.push_back(TemplateURLDataFromPrepopulatedEngine(googleen));
 +  t_urls.push_back(TemplateURLDataFromPrepopulatedEngine(duckduckgo_light));
++  t_urls.push_back(TemplateURLDataFromPrepopulatedEngine(kagi));
 +  return t_urls;
 +}
 +
  std::unique_ptr<TemplateURLData> GetPrepopulatedEngine(
      PrefService& prefs,
      const std::vector<raw_ptr<const PrepopulatedEngine>>&
-@@ -218,10 +231,14 @@ std::vector<std::unique_ptr<TemplateURLData>> GetLocalPrepopulatedEngines(
+@@ -218,10 +232,15 @@ std::vector<std::unique_ptr<TemplateURLData>> GetLocalPrepopulatedEngines(
      return std::vector<std::unique_ptr<TemplateURLData>>();
    }
  
@@ -224,6 +225,7 @@ diff --git a/components/search_engines/template_url_prepopulate_data.cc b/compon
                          &PrepopulatedEngineToTemplateURLData);
 +  t_urls.push_back(TemplateURLDataFromPrepopulatedEngine(googleen));
 +  t_urls.push_back(TemplateURLDataFromPrepopulatedEngine(duckduckgo_light));
++  t_urls.push_back(TemplateURLDataFromPrepopulatedEngine(kagi));
 +  return t_urls;
  }
  

@@ -104,7 +104,7 @@ diff --git a/chrome/browser/browser_process_impl.cc b/chrome/browser/browser_pro
 diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
-@@ -1587,7 +1587,6 @@ ChromeContentBrowserClient::ChromeContentBrowserClient() {
+@@ -1601,7 +1601,6 @@ ChromeContentBrowserClient::ChromeContentBrowserClient() {
    extra_parts_.push_back(
        std::make_unique<android::ChromeContentBrowserClientGuestViewPart>());
  #endif

@@ -1408,7 +1408,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/til
  
          mTileViewLandscapePadding =
                  mResources.getDimensionPixelSize(R.dimen.tile_view_padding_landscape);
-@@ -156,6 +155,7 @@ public class MostVisitedTilesMediator implements TileGroup.Observer {
+@@ -160,6 +159,7 @@ public class MostVisitedTilesMediator implements TileGroup.Observer {
          mRenderer.renderTileSection(tiles, mMvTilesLayout, mTileGroup.getTileSetupDelegate());
          mTileGroup.notifyTilesRendered();
          updateTilesView();
@@ -1416,7 +1416,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/til
  
          if (mSnapshotTileGridChangedRunnable != null) mSnapshotTileGridChangedRunnable.run();
          MostVisitedSitesMetadataUtils.getInstance().saveSuggestionListsToFile(tiles);
-@@ -174,10 +174,14 @@ public class MostVisitedTilesMediator implements TileGroup.Observer {
+@@ -178,10 +178,14 @@ public class MostVisitedTilesMediator implements TileGroup.Observer {
       * Sets the visibility of the Most Visited Tiles (MVT) section.
       *
       * <p>The visibility of MVT is controlled by a user accessible toggle. The section will be
@@ -1433,7 +1433,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/til
      }
  
      @Override
-@@ -194,12 +198,10 @@ public class MostVisitedTilesMediator implements TileGroup.Observer {
+@@ -198,12 +202,10 @@ public class MostVisitedTilesMediator implements TileGroup.Observer {
  
      @Override
      public void onCustomTileCreation(Tile tile) {
@@ -1446,7 +1446,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/til
      }
  
      public void onConfigurationChanged() {
-@@ -244,13 +246,7 @@ public class MostVisitedTilesMediator implements TileGroup.Observer {
+@@ -248,13 +250,7 @@ public class MostVisitedTilesMediator implements TileGroup.Observer {
          marginLayoutParams.leftMargin = lateralMargin;
          marginLayoutParams.rightMargin = lateralMargin;
  
@@ -1461,7 +1461,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/til
      }
  
      /**
-@@ -343,7 +339,5 @@ public class MostVisitedTilesMediator implements TileGroup.Observer {
+@@ -347,7 +343,5 @@ public class MostVisitedTilesMediator implements TileGroup.Observer {
  
          double firstTileScore = mTileGroup.getSuggestionScore(firstTile.getUrl());
          if (firstTileScore < MVT_CUSTOMIZATION_IPH_TILE_SCORE_THRESHOULD) return;
@@ -1669,7 +1669,7 @@ diff --git a/chrome/browser/engagement/important_sites_util.cc b/chrome/browser/
 diff --git a/chrome/browser/flags/android/chrome_feature_list.cc b/chrome/browser/flags/android/chrome_feature_list.cc
 --- a/chrome/browser/flags/android/chrome_feature_list.cc
 +++ b/chrome/browser/flags/android/chrome_feature_list.cc
-@@ -459,6 +459,7 @@ const base::Feature* const kFeaturesExposedToJava[] = {
+@@ -460,6 +460,7 @@ const base::Feature* const kFeaturesExposedToJava[] = {
      &kInlinePdfV2Incognito,
      &kInlineUpdateFlow,
      &kKeyboardEscBackNavigation,
@@ -1680,7 +1680,7 @@ diff --git a/chrome/browser/flags/android/chrome_feature_list.cc b/chrome/browse
 diff --git a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 --- a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 +++ b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
-@@ -743,6 +743,7 @@ public abstract class ChromeFeatureList {
+@@ -744,6 +744,7 @@ public abstract class ChromeFeatureList {
              "MediaCaptureNotificationRefreshMediaTypes";
      public static final String MIGRATE_MANAGEMENT_TO_WEBUI_ON_MOBILE =
              "MigrateManagementPageToWebUIOnMobile";
@@ -1731,7 +1731,7 @@ diff --git a/chrome/browser/ui/android/native_page/java/src/org/chromium/chrome/
 diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chrome/browser/ui/android/strings/android_chrome_strings.grd
 --- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
 +++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
-@@ -4289,6 +4289,12 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Chrome d
+@@ -4292,6 +4292,12 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Chrome d
        <message name="IDS_RECENT_TABS" desc="Text for button to show 'Recent tabs', i.e. recently closed tabs and tabs that are open on other devices [CHAR_LIMIT=20]">
          Recent tabs
        </message>

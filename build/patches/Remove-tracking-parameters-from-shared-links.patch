@@ -108,7 +108,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedAct
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuPopulator.java b/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuPopulator.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuPopulator.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuPopulator.java
-@@ -111,6 +111,7 @@ import org.chromium.content_public.browser.BrowserStartupController;
+@@ -112,6 +112,7 @@ import org.chromium.content_public.browser.BrowserStartupController;
  import org.chromium.content_public.browser.ContentFeatureMap;
  import org.chromium.content_public.browser.WebContents;
  import org.chromium.content_public.common.ContentUrlConstants;
@@ -116,7 +116,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/Chr
  import org.chromium.ui.base.WindowAndroid;
  import org.chromium.ui.listmenu.ListItemType;
  import org.chromium.ui.listmenu.ListMenuItemProperties;
-@@ -1133,7 +1134,8 @@ public class ChromeContextMenuPopulator implements ContextMenuPopulator {
+@@ -1147,7 +1148,8 @@ public class ChromeContextMenuPopulator implements ContextMenuPopulator {
              copyLinkUrlIfAllowedByPolicy(
                      () ->
                              mItemDelegate.onSaveToClipboard(
@@ -242,16 +242,16 @@ diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/brow
 +import org.chromium.components.embedder_support.util.UrlUtilities;
  import org.chromium.components.omnibox.AutocompleteInput;
  import org.chromium.components.omnibox.AutocompleteInput.DisplayState;
- import org.chromium.components.omnibox.OmniboxFeatures;
-@@ -34,6 +35,7 @@ import org.chromium.components.omnibox.OmniboxUrlEmphasizer.UrlEmphasisSpan;
- import org.chromium.components.omnibox.TextSelection;
+ import org.chromium.components.omnibox.AutocompleteRequestType;
+@@ -36,6 +37,7 @@ import org.chromium.components.omnibox.TextSelection;
+ import org.chromium.components.omnibox.ToolModeUtils;
  import org.chromium.ui.base.Clipboard;
  import org.chromium.ui.base.DeviceFormFactor;
 +import org.chromium.ui.base.LinkCleaner;
  import org.chromium.ui.modelutil.PropertyModel;
  import org.chromium.url.GURL;
  
-@@ -421,12 +423,15 @@ class UrlBarMediator implements UrlBarTextContextMenuDelegate {
+@@ -438,12 +440,15 @@ class UrlBarMediator implements UrlBarTextContextMenuDelegate {
  
      @Override
      public @Nullable String getReplacementCutCopyText(String currentText, TextSelection selection) {
@@ -269,7 +269,7 @@ diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/brow
  
          if (minSel != 0) return null;
  
-@@ -461,10 +466,28 @@ class UrlBarMediator implements UrlBarTextContextMenuDelegate {
+@@ -478,10 +483,28 @@ class UrlBarMediator implements UrlBarTextContextMenuDelegate {
          // URL and keep any further modifications by the user.
          if (!currentText.startsWith(formattedUrlLocation)
                  || maxSel < formattedUrlLocation.length()) {
@@ -303,7 +303,7 @@ diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/brow
 diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarMediatorUnitTest.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarMediatorUnitTest.java
 --- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarMediatorUnitTest.java
 +++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarMediatorUnitTest.java
-@@ -53,6 +53,7 @@ import org.chromium.components.omnibox.OmniboxUrlEmphasizer.UrlEmphasisColorSpan
+@@ -55,6 +55,7 @@ import org.chromium.components.omnibox.OmniboxUrlEmphasizer.UrlEmphasisColorSpan
  import org.chromium.components.omnibox.OmniboxUrlEmphasizer.UrlEmphasisSecurityErrorSpan;
  import org.chromium.components.omnibox.TextSelection;
  import org.chromium.ui.base.Clipboard;
@@ -311,7 +311,7 @@ diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/brow
  import org.chromium.ui.modelutil.PropertyModel;
  import org.chromium.ui.modelutil.PropertyObservable.PropertyObserver;
  import org.chromium.url.GURL;
-@@ -526,6 +527,55 @@ public class UrlBarMediatorUnitTest {
+@@ -528,6 +529,55 @@ public class UrlBarMediatorUnitTest {
                  mMediator.getReplacementCutCopyText(editingText, new TextSelection(12, 0)));
      }
  

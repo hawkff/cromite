@@ -22,7 +22,7 @@ License: GPL-3.0-only - https://spdx.org/licenses/GPL-3.0-only.html
 diff --git a/chrome/browser/flags/android/chrome_feature_list.cc b/chrome/browser/flags/android/chrome_feature_list.cc
 --- a/chrome/browser/flags/android/chrome_feature_list.cc
 +++ b/chrome/browser/flags/android/chrome_feature_list.cc
-@@ -390,6 +390,7 @@ const base::Feature* const kFeaturesExposedToJava[] = {
+@@ -391,6 +391,7 @@ const base::Feature* const kFeaturesExposedToJava[] = {
      &kClankStartupTabOptimizations,
      &kClankWhatsNew,
      &kClearIntentWhenRecreated,
