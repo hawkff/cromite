@@ -7145,7 +7145,7 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 diff --git a/chrome/browser/browser_process_impl.cc b/chrome/browser/browser_process_impl.cc
 --- a/chrome/browser/browser_process_impl.cc
 +++ b/chrome/browser/browser_process_impl.cc
-@@ -1491,7 +1491,7 @@ activity_reporter::ActivityReporter* BrowserProcessImpl::activity_reporter() {
+@@ -1489,7 +1489,7 @@ activity_reporter::ActivityReporter* BrowserProcessImpl::activity_reporter() {
              base::BindRepeating([](const GURL& url) { return false; })),
          base::BindRepeating(&chrome::GetChannel), base::BindRepeating([] {
            std::string brand;
@@ -7355,7 +7355,7 @@ diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/brow
 diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chrome/browser/ui/android/strings/android_chrome_strings.grd
 --- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
 +++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
-@@ -2487,7 +2487,7 @@ Your Google account may have other forms of browsing history like searches and a
+@@ -2473,7 +2473,7 @@ Your Google account may have other forms of browsing history like searches and a
          About Chrome
        </message>
        <message name="IDS_LEGAL_INFORMATION_SUMMARY" desc="Summary for legal information" meaning="Android">
@@ -7364,7 +7364,7 @@ diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chro
        </message>
        <message name="IDS_APPLICATION_VERSION_TITLE" desc="Title for application version">
          Application version
-@@ -6265,7 +6265,7 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Chrome d
+@@ -6251,7 +6251,7 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Chrome d
  
        <!-- Storage Preference UI strings for clearing storage. -->
        <message name="IDS_STORAGE_MANAGEMENT_ACTIVITY_LABEL" desc="Title for Chrome's Manage Space Activity.">

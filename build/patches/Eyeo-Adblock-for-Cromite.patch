@@ -5,7 +5,7 @@ Subject: Eyeo Adblock for Cromite
 Change the normal behaviour of Eyeo Chromium SDK to
 suit Cromite logic.
 ---
- .../android/java/res/xml/main_preferences.xml |   22 +-
+ .../android/java/res/xml/main_preferences.xml |   19 +-
  .../chrome/browser/settings/MainSettings.java |    2 +
  .../adblock_chrome_content_browser_client.cc  |    6 +
  .../adblock_chrome_content_browser_client.h   |    4 +
@@ -26,12 +26,7 @@ suit Cromite logic.
  .../chrome_thin_webview_initializer.cc        |   11 +-
  .../browser/chrome_content_browser_client.cc  |    6 +-
  .../browser/chrome_content_browser_client.h   |    6 +-
- .../adblock_private/adblock_private_api.cc    |   76 +-
- .../api/adblock_private/adblock_private_api.h |   49 +
- .../eyeo_filtering_private_api.cc             |   25 +-
  ...hrome_browser_main_extra_parts_profiles.cc |    2 -
- .../extensions/api/_permission_features.json  |   14 -
- .../common/extensions/api/adblock_private.idl |    8 +
  .../adblock/android/adblock_controller_jni.cc |  128 +-
  .../components/adblock/AdblockController.java |   55 +-
  components/adblock/content/browser/BUILD.gn   |   20 +-
@@ -125,7 +120,7 @@ suit Cromite logic.
  .../renderer/core/dom/events/event_target.cc  |    5 +-
  .../renderer/core/exported/web_document.cc    |   13 +-
  .../blink/renderer/core/html/html_element.cc  |    8 +-
- 120 files changed, 9284 insertions(+), 799 deletions(-)
+ 115 files changed, 9168 insertions(+), 740 deletions(-)
  rename chrome/browser/adblock/android/java/res/xml/{adblock_preferences.xml => eyeo_adblock_preferences.xml} (67%)
  create mode 100644 components/adblock/content/browser/adblock_blocking_page.cc
  create mode 100644 components/adblock/content/browser/adblock_blocking_page.h
@@ -164,13 +159,10 @@ diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/j
  
      <org.chromium.components.browser_ui.settings.ChromeBasePreferenceCategory
          android:key="advanced_section"
-@@ -89,7 +75,13 @@ Use of this source code is governed by the GPLv3 that can be found in the compon
-         android:fragment="org.chromium.chrome.browser.settings.AdBlockPreferences"
-         android:key="adblock"
-         android:order="13"
--        android:title="@string/prefs_adblock"/>
-+        android:title="@string/prefs_adblock"
-+        app:isPreferenceVisible="false"/>
+@@ -85,6 +71,11 @@ Use of this source code is governed by the GPLv3 that can be found in the compon
+         android:key="homepage"
+         android:order="20"
+         android:title="@string/options_homepage_title"/>
 +    <Preference
 +        android:fragment="org.chromium.chrome.browser.adblock.settings.AdblockSettingsFragment"
 +        android:key="eyeo_adblock"
@@ -1359,245 +1351,6 @@ diff --git a/chrome/browser/chrome_content_browser_client.h b/chrome/browser/chr
        const net::SiteForCookies& site_for_cookies,
        const std::optional<std::string>& user_agent,
        mojo::PendingRemote<network::mojom::WebSocketHandshakeClient>
-diff --git a/chrome/browser/extensions/api/adblock_private/adblock_private_api.cc b/chrome/browser/extensions/api/adblock_private/adblock_private_api.cc
---- a/chrome/browser/extensions/api/adblock_private/adblock_private_api.cc
-+++ b/chrome/browser/extensions/api/adblock_private/adblock_private_api.cc
-@@ -17,6 +17,7 @@
- 
- #include "base/containers/flat_map.h"
- #include "base/i18n/time_formatting.h"
-+#include "base/strings/utf_string_conversions.h"
- #include "base/logging.h"
- #include "base/no_destructor.h"
- #include "base/values.h"
-@@ -94,27 +95,12 @@ std::vector<api::adblock_private::SessionStatsEntry> CopySessionsStats(
-   return result;
- }
- 
--std::string SubscriptionInstallationStateToString(
--    adblock::Subscription::InstallationState state) {
--  using State = adblock::Subscription::InstallationState;
--  switch (state) {
--    case State::Installed:
--      return "Installed";
--    case State::AutoInstalled:
--      return "AutoInstalled";
--    case State::Preloaded:
--      return "Preloaded";
--    case State::Installing:
--      return "Installing";
--    case State::Unknown:
--      return "Unknown";
--  }
--  return "";
--}
--
- std::vector<api::adblock_private::Subscription> CopySubscriptions(
-+    raw_ptr<adblock::SubscriptionService> subscription_service,
-     const std::vector<scoped_refptr<adblock::Subscription>>
-         current_subscriptions) {
-+  raw_ptr<adblock::SubscriptionPersistentMetadata> metadata =
-+      subscription_service->GetMetadata();
-   std::vector<api::adblock_private::Subscription> result;
-   for (auto& sub : current_subscriptions) {
-     api::adblock_private::Subscription js_sub;
-@@ -122,12 +108,13 @@ std::vector<api::adblock_private::Subscription> CopySubscriptions(
-     js_sub.title = sub->GetTitle();
-     js_sub.current_version = sub->GetCurrentVersion();
-     js_sub.installation_state =
--        SubscriptionInstallationStateToString(sub->GetInstallationState());
--    const auto installation_time = sub->GetInstallationTime();
-+        adblock::Subscription::SubscriptionInstallationStateToString(sub->GetInstallationState());
-     js_sub.last_installation_time =
--        installation_time.is_null()
--            ? ""
--            : base::TimeFormatAsIso8601(sub->GetInstallationTime());
-+        base::UTF16ToUTF8(base::TimeFormatFriendlyDateAndTime(sub->GetInstallationTime()));
-+    if (metadata) {
-+      js_sub.download_success_count = metadata->GetDownloadSuccessCount(sub->GetSourceUrl());
-+      js_sub.download_error_count = metadata->GetDownloadErrorCount(sub->GetSourceUrl());
-+    }
-     result.emplace_back(std::move(js_sub));
-   }
-   return result;
-@@ -367,6 +354,47 @@ void AdblockPrivateAPI::OnListenerAdded(
- 
- namespace api {
- 
-+AdblockPrivateStartUpdateFunction::AdblockPrivateStartUpdateFunction() {}
-+
-+AdblockPrivateStartUpdateFunction::~AdblockPrivateStartUpdateFunction() {}
-+
-+ExtensionFunction::ResponseAction AdblockPrivateStartUpdateFunction::Run() {
-+  auto* subscription_service =
-+      adblock::SubscriptionServiceFactory::GetForBrowserContext(
-+          browser_context());
-+  subscription_service->StartUpdate();
-+  return RespondNow(NoArguments());
-+}
-+
-+AdblockPrivateSetPrivilegedFiltersEnabledFunction::AdblockPrivateSetPrivilegedFiltersEnabledFunction() {}
-+
-+AdblockPrivateSetPrivilegedFiltersEnabledFunction::~AdblockPrivateSetPrivilegedFiltersEnabledFunction() {}
-+
-+ExtensionFunction::ResponseAction AdblockPrivateSetPrivilegedFiltersEnabledFunction::Run() {
-+  std::optional<api::adblock_private::SetEnabled::Params> params =
-+      api::adblock_private::SetEnabled::Params::Create(args());
-+  EXTENSION_FUNCTION_VALIDATE(params);
-+
-+  auto* subscription_service =
-+      adblock::SubscriptionServiceFactory::GetForBrowserContext(
-+          browser_context());
-+  subscription_service->SetPrivilegedFiltersEnabled(params->enabled);
-+  return RespondNow(NoArguments());
-+}
-+
-+AdblockPrivateIsPrivilegedFiltersEnabledFunction::AdblockPrivateIsPrivilegedFiltersEnabledFunction() {}
-+
-+AdblockPrivateIsPrivilegedFiltersEnabledFunction::~AdblockPrivateIsPrivilegedFiltersEnabledFunction() {}
-+
-+ExtensionFunction::ResponseAction AdblockPrivateIsPrivilegedFiltersEnabledFunction::Run() {
-+  auto* subscription_service =
-+      adblock::SubscriptionServiceFactory::GetForBrowserContext(
-+          browser_context());
-+  return RespondNow(
-+      ArgumentList(api::adblock_private::IsEnabled::Results::Create(
-+          subscription_service->IsPrivilegedFiltersEnabled())));
-+}
-+
- AdblockPrivateSetEnabledFunction::AdblockPrivateSetEnabledFunction() {}
- 
- AdblockPrivateSetEnabledFunction::~AdblockPrivateSetEnabledFunction() {}
-@@ -555,7 +583,7 @@ AdblockPrivateGetInstalledSubscriptionsFunction::Run() {
-       GetAdblockConfiguration(GetOriginalBrowserContext(browser_context()));
-   return RespondNow(ArgumentList(
-       api::adblock_private::GetInstalledSubscriptions::Results::Create(
--          CopySubscriptions(subscription_service->GetCurrentSubscriptions(
-+          CopySubscriptions(subscription_service, subscription_service->GetCurrentSubscriptions(
-               adblock_configuration)))));
- }
- 
-diff --git a/chrome/browser/extensions/api/adblock_private/adblock_private_api.h b/chrome/browser/extensions/api/adblock_private/adblock_private_api.h
---- a/chrome/browser/extensions/api/adblock_private/adblock_private_api.h
-+++ b/chrome/browser/extensions/api/adblock_private/adblock_private_api.h
-@@ -58,6 +58,55 @@ void BrowserContextKeyedAPIFactory<
- 
- namespace api {
- 
-+class AdblockPrivateStartUpdateFunction : public ExtensionFunction {
-+ public:
-+  DECLARE_EXTENSION_FUNCTION("adblockPrivate.startUpdate", UNKNOWN)
-+  AdblockPrivateStartUpdateFunction();
-+
-+ private:
-+  ~AdblockPrivateStartUpdateFunction() override;
-+
-+  ResponseAction Run() override;
-+
-+  AdblockPrivateStartUpdateFunction(const AdblockPrivateStartUpdateFunction&) =
-+      delete;
-+  AdblockPrivateStartUpdateFunction& operator=(
-+      const AdblockPrivateStartUpdateFunction&) = delete;
-+};
-+
-+
-+class AdblockPrivateSetPrivilegedFiltersEnabledFunction : public ExtensionFunction {
-+ public:
-+  DECLARE_EXTENSION_FUNCTION("adblockPrivate.setPrivilegedFiltersEnabled", UNKNOWN)
-+  AdblockPrivateSetPrivilegedFiltersEnabledFunction();
-+
-+ private:
-+  ~AdblockPrivateSetPrivilegedFiltersEnabledFunction() override;
-+
-+  ResponseAction Run() override;
-+
-+  AdblockPrivateSetPrivilegedFiltersEnabledFunction(const AdblockPrivateSetPrivilegedFiltersEnabledFunction&) =
-+      delete;
-+  AdblockPrivateSetPrivilegedFiltersEnabledFunction& operator=(
-+      const AdblockPrivateSetPrivilegedFiltersEnabledFunction&) = delete;
-+};
-+
-+class AdblockPrivateIsPrivilegedFiltersEnabledFunction : public ExtensionFunction {
-+ public:
-+  DECLARE_EXTENSION_FUNCTION("adblockPrivate.isPrivilegedFiltersEnabled", UNKNOWN)
-+  AdblockPrivateIsPrivilegedFiltersEnabledFunction();
-+
-+ private:
-+  ~AdblockPrivateIsPrivilegedFiltersEnabledFunction() override;
-+
-+  ResponseAction Run() override;
-+
-+  AdblockPrivateIsPrivilegedFiltersEnabledFunction(const AdblockPrivateIsPrivilegedFiltersEnabledFunction&) =
-+      delete;
-+  AdblockPrivateIsPrivilegedFiltersEnabledFunction& operator=(
-+      const AdblockPrivateIsPrivilegedFiltersEnabledFunction&) = delete;
-+};
-+
- class AdblockPrivateSetEnabledFunction : public ExtensionFunction {
-  public:
-   DECLARE_EXTENSION_FUNCTION("adblockPrivate.setEnabled", UNKNOWN)
-diff --git a/chrome/browser/extensions/api/eyeo_filtering_private/eyeo_filtering_private_api.cc b/chrome/browser/extensions/api/eyeo_filtering_private/eyeo_filtering_private_api.cc
---- a/chrome/browser/extensions/api/eyeo_filtering_private/eyeo_filtering_private_api.cc
-+++ b/chrome/browser/extensions/api/eyeo_filtering_private/eyeo_filtering_private_api.cc
-@@ -17,8 +17,10 @@
- 
- #include "base/containers/flat_map.h"
- #include "base/i18n/time_formatting.h"
-+#include "base/strings/utf_string_conversions.h"
- #include "base/logging.h"
- #include "base/no_destructor.h"
-+#include "base/strings/stringprintf.h"
- #include "base/values.h"
- #include "chrome/browser/extensions/extension_tab_util.h"
- #include "chrome/browser/profiles/profile.h"
-@@ -30,6 +32,7 @@
- #include "components/adblock/core/common/adblock_prefs.h"
- #include "components/adblock/core/common/adblock_utils.h"
- #include "components/adblock/core/common/content_type.h"
-+#include "components/adblock/core/subscription/subscription.h"
- #include "components/adblock/core/configuration/filtering_configuration.h"
- #include "components/adblock/core/configuration/persistent_filtering_configuration.h"
- #include "components/adblock/core/session_stats.h"
-@@ -95,24 +98,6 @@ std::vector<api::eyeo_filtering_private::SessionStatsEntry> CopySessionsStats(
-   return result;
- }
- 
--std::string SubscriptionInstallationStateToString(
--    adblock::Subscription::InstallationState state) {
--  using State = adblock::Subscription::InstallationState;
--  switch (state) {
--    case State::Installed:
--      return "Installed";
--    case State::AutoInstalled:
--      return "AutoInstalled";
--    case State::Preloaded:
--      return "Preloaded";
--    case State::Installing:
--      return "Installing";
--    case State::Unknown:
--      return "Unknown";
--  }
--  return "";
--}
--
- std::vector<api::eyeo_filtering_private::Subscription> CopySubscriptions(
-     const std::vector<scoped_refptr<adblock::Subscription>>
-         current_subscriptions) {
-@@ -123,12 +108,12 @@ std::vector<api::eyeo_filtering_private::Subscription> CopySubscriptions(
-     js_sub.title = sub->GetTitle();
-     js_sub.current_version = sub->GetCurrentVersion();
-     js_sub.installation_state =
--        SubscriptionInstallationStateToString(sub->GetInstallationState());
-+        adblock::Subscription::SubscriptionInstallationStateToString(sub->GetInstallationState());
-     const auto installation_time = sub->GetInstallationTime();
-     js_sub.last_installation_time =
-         installation_time.is_null()
-             ? ""
--            : base::TimeFormatAsIso8601(sub->GetInstallationTime());
-+            : base::UTF16ToUTF8(base::TimeFormatFriendlyDateAndTime(sub->GetInstallationTime()));
-     result.emplace_back(std::move(js_sub));
-   }
-   return result;
 diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
 --- a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
 +++ b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
@@ -1617,62 +1370,6 @@ diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
    adblock::AdblockRequestThrottleFactory::GetInstance();
    adblock::ContentSecurityPolicyInjectorFactory::GetInstance();
    adblock::ElementHiderFactory::GetInstance();
-diff --git a/chrome/common/extensions/api/_permission_features.json b/chrome/common/extensions/api/_permission_features.json
---- a/chrome/common/extensions/api/_permission_features.json
-+++ b/chrome/common/extensions/api/_permission_features.json
-@@ -61,13 +61,6 @@
-       "5107DE9024C329EEA9C9A72D94C16723790C6422"   // Apps Developer Tool Dev.
-     ]
-   },
--  "adblockPrivate": {
--    "channel": "stable",
--    "extension_types": ["extension", "platform_app"],
--    "allowlist" : [
--      "664F11343A17783FC7F6DC994BBC8AAF6823739C"  // eyeo test extension
--    ]
--  },
-   "autofillPrivate": {
-     "channel": "trunk",
-     "extension_types": ["extension", "platform_app"],
-@@ -517,13 +510,6 @@
-       ]
-     }
-   ],
--  "eyeoFilteringPrivate": {
--    "channel": "stable",
--    "extension_types": ["extension", "platform_app"],
--    "allowlist" : [
--      "664F11343A17783FC7F6DC994BBC8AAF6823739C"  // eyeo test extension
--    ]
--  },
-   "lockWindowFullscreenPrivate": {
-     "channel": "stable",
-     "component_extensions_auto_granted": false,
-diff --git a/chrome/common/extensions/api/adblock_private.idl b/chrome/common/extensions/api/adblock_private.idl
---- a/chrome/common/extensions/api/adblock_private.idl
-+++ b/chrome/common/extensions/api/adblock_private.idl
-@@ -48,6 +48,8 @@ dictionary Subscription {
-   // May be passed directly to the Date constructor.
-   // Empty for subscriptions that are not installed yet.
-   DOMString last_installation_time;
-+  long download_success_count;
-+  long download_error_count;
- };
- 
- dictionary SessionStatsEntry {
-@@ -99,6 +101,12 @@ callback SessionStatsCallback = void(SessionStatsEntry[] result);
- 
- [deprecated="Use eyeoFilteringPrivate methods instead."]
- interface Functions {
-+  // Start an update cycle
-+  static void startUpdate();
-+  // Allows to turn Adblock on or off.
-+  static void setPrivilegedFiltersEnabled(boolean enabled);
-+  // Returns whether Adblock is on.
-+  static void isPrivilegedFiltersEnabled(StateCallback callback);
-   // Allows to turn Adblock on or off.
-   static void setEnabled(boolean enabled);
-   // Returns whether Adblock is on.
 diff --git a/components/adblock/android/adblock_controller_jni.cc b/components/adblock/android/adblock_controller_jni.cc
 --- a/components/adblock/android/adblock_controller_jni.cc
 +++ b/components/adblock/android/adblock_controller_jni.cc

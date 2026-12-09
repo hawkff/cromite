@@ -1,0 +1,206 @@
+From: hawkff <109485367+hawkff@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 22:27:14 +0000
+Subject: Use uBlock Origin and EasyList lists by default
+
+A new profile subscribes to uBlock Origin's own lists (filters,
+badware risks, privacy, unbreak and quick fixes, from uBlock Origin's
+CDN with its second CDN as the fallback), EasyList, EasyPrivacy, the
+Online Malicious URL Blocklist, Peter Lowe's list and EasyList Cookie
+Notices, plus the regional list for the device language when there is
+one. EasyList and EasyPrivacy are downloaded from easylist.to; their
+copies on the project site stay the fallback.
+
+BadBlock Lite stays available but is no longer on by default. "ABP
+filters" and "Cromite experimental filters" are no longer offered:
+their snippets do not run with adblock-rust, and uBlock Origin's lists
+carry the same fixes as scriptlets.
+
+License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
+
+---
+ .../factories/subscription_service_factory.cc |  8 +-
+ .../core/subscription/subscription_config.cc  | 90 ++++++++++++++-----
+ .../core/subscription/subscription_config.h   |  3 +
+ 3 files changed, 77 insertions(+), 24 deletions(-)
+
+diff --git a/components/adblock/content/browser/factories/subscription_service_factory.cc b/components/adblock/content/browser/factories/subscription_service_factory.cc
+--- a/components/adblock/content/browser/factories/subscription_service_factory.cc
++++ b/components/adblock/content/browser/factories/subscription_service_factory.cc
+@@ -194,9 +194,15 @@ bool InstallFirstRunAdblockSubscriptionsCheckingLocale(
+   bool language_specific_subscription_installed = false;
+   // On first run, install additional subscriptions.
+   for (const auto& subscription : adblock::config::GetKnownSubscriptions()) {
+-    if (subscription.first_run == SubscriptionFirstRunBehavior::SubscribeAtFirstRun) {
++    if (subscription.first_run ==
++        SubscriptionFirstRunBehavior::SubscribeAtFirstRun) {
+       adblock_filtering_configuration->AddFilterList(subscription.url);
++    } else if (subscription.first_run ==
++                   SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch &&
++               std::ranges::find(subscription.languages, language) !=
++                   subscription.languages.end()) {
+       adblock_filtering_configuration->AddFilterList(subscription.url);
++      language_specific_subscription_installed = true;
+     }
+   }
+   return language_specific_subscription_installed;
+diff --git a/components/adblock/core/subscription/subscription_config.cc b/components/adblock/core/subscription/subscription_config.cc
+--- a/components/adblock/core/subscription/subscription_config.cc
++++ b/components/adblock/core/subscription/subscription_config.cc
+@@ -56,6 +56,26 @@ GURL ProjectCopyUrl(std::string_view file) {
+   return GURL(base::StrCat({GetHost(), file}));
+ }
+ 
++// A list on easylist.to, the EasyList authors' own site.
++GURL EasylistToUrl(std::string_view path) {
++  return GURL(base::StrCat({"https://easylist.to/", path}));
++}
++
++// One of uBlock Origin's own lists, from the CDN uBlock Origin itself uses
++// first, with its second CDN as the fallback. The .min.txt files have every
++// !#include expanded.
++adblock::KnownSubscriptionInfo UBlockOriginList(std::string_view file,
++                                                std::string title) {
++  return {GURL(base::StrCat(
++              {"https://ublockorigin.github.io/uAssetsCDN/filters/", file})),
++          std::move(title),
++          {},
++          adblock::SubscriptionUiVisibility::Visible,
++          adblock::SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
++          adblock::SubscriptionPrivilegedFilterStatus::Forbidden,
++          GURL(base::StrCat({"https://ublockorigin.pages.dev/filters/", file}))};
++}
++
+ // An optional HaGeZi list, with the jsDelivr mirror named by its publisher as
+ // the fallback.
+ adblock::KnownSubscriptionInfo HageziList(std::string_view file,
+@@ -93,6 +113,12 @@ const GURL& AntiCVUrl() {
+   return *kAntiCV;
+ }
+ 
++const GURL& ExperimentalFiltersUrl() {
++  static const base::NoDestructor<GURL> kExperimentalFilters(
++      GetHost() + "experimental-cromite-filters.txt");
++  return *kExperimentalFilters;
++}
++
+ const GURL& DefaultSubscriptionUrl() {
+   static const base::NoDestructor<GURL> kEasylistUrl(
+       ProjectCopyUrl("easylist.txt"));
+@@ -145,6 +171,11 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+   // align the C++ representation, better to update it manually because it also
+   // contains visibility and first run behavior options.
+   static const base::NoDestructor<std::vector<KnownSubscriptionInfo>> recommendations({
++      UBlockOriginList("filters.min.txt", "uBlock filters"),
++      UBlockOriginList("badware.min.txt", "uBlock filters - Badware risks"),
++      UBlockOriginList("privacy.min.txt", "uBlock filters - Privacy"),
++      UBlockOriginList("unbreak.min.txt", "uBlock filters - Unbreak"),
++      UBlockOriginList("quick-fixes.min.txt", "uBlock filters - Quick fixes"),
+       {DefaultSubscriptionUrl(),
+        "EasyList",
+        {"en"},
+@@ -152,12 +183,45 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+        SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
+        SubscriptionPrivilegedFilterStatus::Forbidden,
+        ProjectCopyUrl("easylist.txt"),
+-       EasylistDownloadsUrl("easylist.txt")},
++       EasylistToUrl("easylist/easylist.txt")},
++      {ProjectCopyUrl("easyprivacy.txt"),
++       "EasyPrivacy",
++       {},
++       SubscriptionUiVisibility::Visible,
++       SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
++       SubscriptionPrivilegedFilterStatus::Forbidden,
++       ProjectCopyUrl("easyprivacy.txt"),
++       EasylistToUrl("easylist/easyprivacy.txt")},
++      {GURL("https://malware-filter.gitlab.io/malware-filter/"
++            "urlhaus-filter-agh-online.txt"),
++       "Online Malicious URL Blocklist",
++       {},
++       SubscriptionUiVisibility::Visible,
++       SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
++       SubscriptionPrivilegedFilterStatus::Forbidden,
++       GURL("https://curbengh.github.io/malware-filter/"
++            "urlhaus-filter-agh-online.txt")},
++      {GURL("https://pgl.yoyo.org/adservers/"
++            "serverlist.php?hostformat=adblockplus&showintro=1&"
++            "mimetype=plaintext"),
++       "Peter Lowe's Ad and tracking server list",
++       {},
++       SubscriptionUiVisibility::Visible,
++       SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
++       SubscriptionPrivilegedFilterStatus::Forbidden},
++      {GURL("https://secure.fanboy.co.nz/fanboy-cookiemonster_ubo.txt"),
++       "EasyList Cookie Notices",
++       {},
++       SubscriptionUiVisibility::Visible,
++       SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
++       SubscriptionPrivilegedFilterStatus::Forbidden,
++       GURL("https://ublockorigin.github.io/uAssetsCDN/thirdparties/"
++            "easylist-cookies.txt")},
+       {ProjectCopyUrl("badblock_lite.txt"),
+        "Celenity/BadBlock Lite",
+        {"en"},
+        SubscriptionUiVisibility::Visible,
+-       SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
++       SubscriptionFirstRunBehavior::Ignore,
+        SubscriptionPrivilegedFilterStatus::Forbidden,
+        ProjectCopyUrl("badblock_lite.txt"),
+        GURL("https://badblock.celenity.dev/abp/badblock_lite.txt")},
+@@ -165,7 +229,7 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+        "badmojr/1Hosts",
+        {"en"},
+        SubscriptionUiVisibility::Visible,
+-       SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
++       SubscriptionFirstRunBehavior::Ignore,
+        SubscriptionPrivilegedFilterStatus::Forbidden,
+        ProjectCopyUrl("badmojr-1Hosts-master-Lite-adblock.txt"),
+        GURL("https://raw.githubusercontent.com/badmojr/1Hosts/master/Lite/"
+@@ -377,18 +441,6 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+        SubscriptionUiVisibility::Invisible,
+        SubscriptionFirstRunBehavior::Ignore,  // in bromite
+        SubscriptionPrivilegedFilterStatus::Forbidden},
+-      {AntiCVUrl(),
+-       "ABP filters",
+-       {},
+-       SubscriptionUiVisibility::Visible,
+-       SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
+-       SubscriptionPrivilegedFilterStatus::AllowedAndChecked},
+-      {GURL(GetHost() + "experimental-cromite-filters.txt"),
+-       "Cromite experimental filters",
+-       {},
+-       SubscriptionUiVisibility::Visible,
+-       SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
+-       SubscriptionPrivilegedFilterStatus::AllowedAndChecked},
+       {ProjectCopyUrl("fanboy-notifications.txt"),
+        "Fanboy's Notifications Blocking List",
+        {},
+@@ -397,14 +449,6 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+        SubscriptionPrivilegedFilterStatus::Forbidden,
+        ProjectCopyUrl("fanboy-notifications.txt"),
+        EasylistDownloadsUrl("fanboy-notifications.txt")},
+-      {ProjectCopyUrl("easyprivacy.txt"),
+-       "EasyPrivacy",
+-       {},
+-       SubscriptionUiVisibility::Visible,
+-       SubscriptionFirstRunBehavior::Ignore,
+-       SubscriptionPrivilegedFilterStatus::Forbidden,
+-       ProjectCopyUrl("easyprivacy.txt"),
+-       EasylistDownloadsUrl("easyprivacy.txt")},
+       {ProjectCopyUrl("fanboy-social.txt"),
+        "Fanboy's Social Blocking List",
+        {},
+diff --git a/components/adblock/core/subscription/subscription_config.h b/components/adblock/core/subscription/subscription_config.h
+--- a/components/adblock/core/subscription/subscription_config.h
++++ b/components/adblock/core/subscription/subscription_config.h
+@@ -28,7 +28,10 @@ namespace adblock {
+ 
+ const GURL& AdblockBaseFilterListUrl();
+ const GURL& AcceptableAdsUrl();
++// The two lists that ran eyeo snippets. adblock-rust does not run them;
++// they are removed from existing configurations.
+ const GURL& AntiCVUrl();
++const GURL& ExperimentalFiltersUrl();
+ const GURL& DefaultSubscriptionUrl();
+ const GURL& RecommendedSubscriptionListUrl();
+ 
+--

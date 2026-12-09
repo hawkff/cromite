@@ -1,42 +1,42 @@
 # Files published under <base>/filters/, one per line: <file name> <source URL>
-# The names must match the ones in components/adblock/core/subscription/subscription_config.cc.
-# Lines starting with # are ignored. experimental-cromite-filters.txt is not listed here:
-# refresh.sh copies it from tools/filters/ in this repository.
+# The names must match the ones in components/adblock/core/subscription/subscription_config.cc,
+# and each URL must be the list's download address there: the browser downloads every list
+# from its publisher and uses these copies only when a first download cannot reach it.
+# Lines starting with # are ignored.
 
 # Subscribed at first run
-easylist.txt                            https://easylist-downloads.adblockplus.org/easylist.txt
-badblock_lite.txt                       https://badblock.celenity.dev/abp/badblock_lite.txt
+easylist.txt                            https://easylist.to/easylist/easylist.txt
+easyprivacy.txt                         https://easylist.to/easylist/easyprivacy.txt
 badmojr-1Hosts-master-Lite-adblock.txt  https://raw.githubusercontent.com/badmojr/1Hosts/master/Lite/adblock.txt
-abp-filters-anti-cv.txt                 https://easylist-downloads.adblockplus.org/abp-filters-anti-cv.txt
 
 # Subscribed at first run when the device language matches
-abpindo.txt                             https://easylist-downloads.adblockplus.org/abpindo.txt
-abpvn.txt                               https://easylist-downloads.adblockplus.org/abpvn.txt
-bulgarian_list.txt                      https://easylist-downloads.adblockplus.org/bulgarian_list.txt
-dandelion_sprouts_nordic_filters.txt    https://easylist-downloads.adblockplus.org/dandelion_sprouts_nordic_filters.txt
-easylistchina.txt                       https://easylist-downloads.adblockplus.org/easylistchina.txt
-easylistczechslovak.txt                 https://easylist-downloads.adblockplus.org/easylistczechslovak.txt
+abpindo.txt                             https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt
+abpvn.txt                               https://raw.githubusercontent.com/abpvn/abpvn/master/filter/abpvn_ublock.txt
+bulgarian_list.txt                      https://stanev.org/abp/adblock_bg.txt
+dandelion_sprouts_nordic_filters.txt    https://raw.githubusercontent.com/DandelionSprout/adfilt/master/NorwegianExperimentalList%20alternate%20versions/NordicFiltersABP-Inclusion.txt
+easylistchina.txt                       https://raw.githubusercontent.com/easylist/easylistchina/master/easylistchina.txt
+easylistczechslovak.txt                 https://raw.githubusercontent.com/tomasko126/easylistczechandslovak/master/filters.txt
 easylistdutch.txt                       https://easylist-downloads.adblockplus.org/easylistdutch.txt
-easylistgermany.txt                     https://easylist-downloads.adblockplus.org/easylistgermany.txt
-israellist.txt                          https://easylist-downloads.adblockplus.org/israellist.txt
-hufilter.txt                            https://easylist-downloads.adblockplus.org/hufilter.txt
+easylistgermany.txt                     https://easylist.to/easylistgermany/easylistgermany.txt
+israellist.txt                          https://raw.githubusercontent.com/easylist/EasyListHebrew/master/EasyListHebrew.txt
+hufilter.txt                            https://raw.githubusercontent.com/hufilter/hufilter/gh-pages/hufilter-ublock.txt
 easylistitaly.txt                       https://easylist-downloads.adblockplus.org/easylistitaly.txt
-easylistlithuania.txt                   https://easylist-downloads.adblockplus.org/easylistlithuania.txt
-easylistpolish.txt                      https://easylist-downloads.adblockplus.org/easylistpolish.txt
+easylistlithuania.txt                   https://raw.githubusercontent.com/EasyList-Lithuania/easylist_lithuania/master/easylistlithuania.txt
+easylistpolish.txt                      https://raw.githubusercontent.com/MajkiIT/polish-ads-filter/master/polish-adblock-filters/adblock.txt
 easylistportuguese.txt                  https://easylist-downloads.adblockplus.org/easylistportuguese.txt
 easylistspanish.txt                     https://easylist-downloads.adblockplus.org/easylistspanish.txt
 global-filters.txt                      https://easylist-downloads.adblockplus.org/global-filters.txt
 indianlist.txt                          https://easylist-downloads.adblockplus.org/indianlist.txt
 japanese-filters.txt                    https://easylist-downloads.adblockplus.org/japanese-filters.txt
 koreanlist.txt                          https://easylist-downloads.adblockplus.org/koreanlist.txt
-latvianlist.txt                         https://easylist-downloads.adblockplus.org/latvianlist.txt
-liste_ar.txt                            https://easylist-downloads.adblockplus.org/liste_ar.txt
-liste_fr.txt                            https://easylist-downloads.adblockplus.org/liste_fr.txt
-rolist.txt                              https://easylist-downloads.adblockplus.org/rolist.txt
-ruadlist.txt                            https://easylist-downloads.adblockplus.org/ruadlist.txt
+latvianlist.txt                         https://raw.githubusercontent.com/Latvian-List/adblock-latvian/master/lists/latvian-list.txt
+liste_ar.txt                            https://raw.githubusercontent.com/easylist/listear/master/Liste_AR.txt
+liste_fr.txt                            https://raw.githubusercontent.com/easylist/listefr/master/liste_fr.txt
+rolist.txt                              https://www.zoso.ro/pages/rolist.txt
+ruadlist.txt                            https://raw.githubusercontent.com/dimisa-RUAdList/RUAdListCDN/main/lists/ruadlist.ubo.min.txt
 turkish-filters.txt                     https://easylist-downloads.adblockplus.org/turkish-filters.txt
 
 # Offered in settings, off by default
+badblock_lite.txt                       https://badblock.celenity.dev/abp/badblock_lite.txt
 fanboy-notifications.txt                https://easylist-downloads.adblockplus.org/fanboy-notifications.txt
-easyprivacy.txt                         https://easylist-downloads.adblockplus.org/easyprivacy.txt
 fanboy-social.txt                       https://easylist-downloads.adblockplus.org/fanboy-social.txt

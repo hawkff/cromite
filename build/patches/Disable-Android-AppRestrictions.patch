@@ -37,7 +37,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/AppHooks.java b
 diff --git a/chrome/browser/flags/BUILD.gn b/chrome/browser/flags/BUILD.gn
 --- a/chrome/browser/flags/BUILD.gn
 +++ b/chrome/browser/flags/BUILD.gn
-@@ -29,6 +29,7 @@ android_library("java") {
+@@ -28,6 +28,7 @@ android_library("java") {
      "//build/android:build_java",
      "//chrome/browser/preferences:java",
      "//content/public/android:content_main_dex_java",

@@ -7,12 +7,12 @@ This document describes the features in Cromite that communicate with third-part
 
 -	Download of selected adblock subscription (enabled by default)
 <br>Cromite checks the subscriptions selected in the adblock section about every 12 hours and downloads a list again when its own expiry time has passed.
-By default, some subscriptions are automatically selected. Cromite downloads them from https://hawkff.github.io/cromite/filters/, which serves unmodified copies of public lists such as EasyList.
+By default, some subscriptions are automatically selected. Cromite downloads each list from its publisher, such as uBlock Origin's GitHub site or easylist.to; [ADBLOCKING.md](ADBLOCKING.md#updates) lists them. When the first download of a list cannot reach its publisher, Cromite tries a second address if the list has one; for EasyList, EasyPrivacy, 1Hosts Lite and most regional lists that is https://hawkff.github.io/cromite/filters/, which serves unmodified copies of public lists.
 
 -	Download of the fonts pack for fingerprinting protection (enabled by default)
 <br>Cromite downloads the fonts pack once per installation from https://hawkff.github.io/cromite/components/.
 
-GitHub answers all of these requests, so GitHub receives the requesting IP address and the request headers, including the user agent. The project gets no access logs. See the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+Each server that answers one of these requests, GitHub for the project site and the list publishers for the filter lists, receives the requesting IP address and the request headers, including the user agent. The project gets no access logs. See the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 Please note that all browsing data are recorded on disk and that access protection to such data is delegated to the operating system. In windows, only the cookie value information is encrypted by default through the api provided by Windows. Exactly like chromium, all other information is recorded in unencrypted mode.
 

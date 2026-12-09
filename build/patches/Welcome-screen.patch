@@ -32,7 +32,7 @@ License: GPL-3.0-only - https://spdx.org/licenses/GPL-3.0-only.html
 diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_java_resources.gni
 --- a/chrome/android/chrome_java_resources.gni
 +++ b/chrome/android/chrome_java_resources.gni
-@@ -534,6 +534,7 @@ chrome_java_resources = [
+@@ -533,6 +533,7 @@ chrome_java_resources = [
    "java/res/layout/finds_opt_in_bottom_sheet.xml",
    "java/res/layout/finds_opt_in_bottom_sheet_content.xml",
    "java/res/layout/fre_tos_privacy_disclaimer.xml",
@@ -242,7 +242,7 @@ diff --git a/chrome/android/java/res/values/dimens.xml b/chrome/android/java/res
 diff --git a/chrome/android/java/res/values/styles.xml b/chrome/android/java/res/values/styles.xml
 --- a/chrome/android/java/res/values/styles.xml
 +++ b/chrome/android/java/res/values/styles.xml
-@@ -367,6 +367,30 @@ found in the LICENSE file.
+@@ -349,6 +349,30 @@ found in the LICENSE file.
          <item name="android:layout_weight">1</item>
      </style>
  

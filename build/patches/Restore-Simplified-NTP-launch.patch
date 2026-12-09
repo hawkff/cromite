@@ -87,7 +87,7 @@ diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_ja
    "java/res/drawable-hdpi/ic_phone_googblue_36dp.png",
    "java/res/drawable-hdpi/ic_photo_camera.png",
    "java/res/drawable-hdpi/ic_place_googblue_36dp.png",
-@@ -557,6 +562,7 @@ chrome_java_resources = [
+@@ -556,6 +561,7 @@ chrome_java_resources = [
    "java/res/layout/manage_space_activity.xml",
    "java/res/layout/material_tooltip.xml",
    "java/res/layout/multiline_spinner_item.xml",
@@ -95,7 +95,7 @@ diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_ja
    "java/res/layout/mv_tiles_layout.xml",
    "java/res/layout/navigation_bubble.xml",
    "java/res/layout/navigation_sheet.xml",
-@@ -565,9 +571,11 @@ chrome_java_resources = [
+@@ -564,9 +570,11 @@ chrome_java_resources = [
    "java/res/layout/new_background_tab_animation_tab_switcher_icon.xml",
    "java/res/layout/new_custom_tab_toolbar.xml",
    "java/res/layout/new_tab_page_incognito.xml",
@@ -118,7 +118,7 @@ diff --git a/chrome/android/chrome_java_sources.gni b/chrome/android/chrome_java
    "java/src/org/chromium/chrome/browser/findinpage/FindToolbar.java",
    "java/src/org/chromium/chrome/browser/findinpage/FindToolbarManager.java",
    "java/src/org/chromium/chrome/browser/findinpage/FindToolbarObserver.java",
-@@ -1172,6 +1173,7 @@ chrome_java_sources = [
+@@ -1170,6 +1171,7 @@ chrome_java_sources = [
    "java/src/org/chromium/chrome/browser/suggestions/mostvisited/MostVisitedSitesMetadataUtils.java",
    "java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesCoordinator.java",
    "java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java",
@@ -1731,7 +1731,7 @@ diff --git a/chrome/browser/ui/android/native_page/java/src/org/chromium/chrome/
 diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chrome/browser/ui/android/strings/android_chrome_strings.grd
 --- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
 +++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
-@@ -4292,6 +4292,12 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Chrome d
+@@ -4278,6 +4278,12 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Chrome d
        <message name="IDS_RECENT_TABS" desc="Text for button to show 'Recent tabs', i.e. recently closed tabs and tabs that are open on other devices [CHAR_LIMIT=20]">
          Recent tabs
        </message>

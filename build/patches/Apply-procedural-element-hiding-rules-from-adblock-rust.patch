@@ -1,0 +1,205 @@
+From: hawkff <109485367+hawkff@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 22:25:05 +0000
+Subject: Apply procedural element hiding rules from adblock-rust
+
+Procedural rules (:has-text, :upward, :xpath, :matches-css,
+:min-text-length and the others, including ABP's :-abp-has and
+:-abp-contains) and rules with an action (:style, :remove, :remove-attr,
+:remove-class) are applied in the ad blocking isolated world after the
+frame has loaded, and again to the whole document after the page
+changes, at most every 200 ms. They take
+the place of eyeo's element hiding emulation. Styles are set on the
+matched elements through the CSSOM, so a page's Content Security Policy
+does not stop them. Like other element hiding, they are skipped for
+frames with a $document or $elemhide exception.
+
+License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
+
+---
+ .../content/browser/element_hider_impl.cc     | 38 +++++++-
+ .../core/resources/adblock_resources.grd      |  2 +
+ .../core/resources/procedural_actions.jst     | 88 +++++++++++++++++++
+ 3 files changed, 127 insertions(+), 1 deletion(-)
+ create mode 100644 components/adblock/core/resources/procedural_actions.jst
+
+diff --git a/components/adblock/content/browser/element_hider_impl.cc b/components/adblock/content/browser/element_hider_impl.cc
+--- a/components/adblock/content/browser/element_hider_impl.cc
++++ b/components/adblock/content/browser/element_hider_impl.cc
+@@ -97,6 +97,34 @@ void GenerateStylesheet(const GURL& url,
+   }
+ }
+ 
++// The script that applies `procedural_actions`, each a JSON object, in the
++// adblock isolated world.
++std::string GenerateProceduralActionsJavaScript(
++    const std::vector<std::string>& procedural_actions) {
++  // Loaded once: the resources do not change while the browser runs.
++  static const base::NoDestructor<std::string> procedural_filters(
++      ui::ResourceBundle::GetSharedInstance().LoadDataResourceString(
++          IDR_ADBLOCK_PROCEDURAL_FILTERS_JS));
++  std::string script =
++      ui::ResourceBundle::GetSharedInstance().LoadDataResourceString(
++          IDR_ADBLOCK_PROCEDURAL_ACTIONS_JST);
++  // adblock-rust writes each rule as a JSON object.
++  const std::string actions =
++      "[" + base::JoinString(procedural_actions, ",") + "]";
++  // Each slot is filled once, and the search for the second one starts after
++  // the first one's content, so inserted text is never searched.
++  static constexpr std::string_view kFiltersSlot = "{{proceduralFilters}}";
++  static constexpr std::string_view kActionsSlot = "{{actions}}";
++  const size_t filters_at = script.find(kFiltersSlot);
++  CHECK_NE(filters_at, std::string::npos);
++  script.replace(filters_at, kFiltersSlot.size(), *procedural_filters);
++  const size_t actions_at =
++      script.find(kActionsSlot, filters_at + procedural_filters->size());
++  CHECK_NE(actions_at, std::string::npos);
++  script.replace(actions_at, kActionsSlot.size(), actions);
++  return script;
++}
++
+ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
+     const SubscriptionService::Snapshot subscription_collections,
+     const GURL url,
+@@ -105,6 +133,7 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
+   TRACE_EVENT1("eyeo", "PrepareElemhideEmulationData", "url", url.spec());
+ 
+   std::vector<std::string> hide_selectors;
++  std::vector<std::string> procedural_actions;
+   ElementHider::ElemhideInjectionData result;
+   for (const auto& collection : subscription_collections) {
+     if (collection->FindBySpecialFilter(SpecialFilterType::Document, url,
+@@ -121,12 +150,19 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
+     }
+     std::ranges::move(resources.hide_selectors,
+                       std::back_inserter(hide_selectors));
++    std::ranges::move(resources.procedural_actions,
++                      std::back_inserter(procedural_actions));
+   }
+   if (!hide_selectors.empty()) {
+     DVLOG(2) << "[eyeo] Got EH " << hide_selectors.size()
+              << " hide selectors for url " << url;
+     GenerateStylesheet(url, hide_selectors, result.stylesheet);
+   }
++  if (!procedural_actions.empty()) {
++    DVLOG(2) << "[eyeo] Got " << procedural_actions.size()
++             << " procedural rules for url " << url;
++    result.elemhide_js = GenerateProceduralActionsJavaScript(procedural_actions);
++  }
+   return result;
+ }
+ 
+@@ -163,7 +199,7 @@ void InsertUserCSSAndApplyElemHidingEmuJS(
+         content::RenderFrameHost::JavaScriptResultCallback(),
+         content::ISOLATED_WORLD_ID_ADBLOCK_VERIFIED);
+ 
+-    DVLOG(1) << "[eyeo] Element hiding emulation - executed JS in frame" << " '"
++    DVLOG(1) << "[eyeo] Procedural rules - executed JS in frame" << " '"
+              << frame_host->GetFrameName() << "'";
+   }
+ 
+diff --git a/components/adblock/core/resources/adblock_resources.grd b/components/adblock/core/resources/adblock_resources.grd
+--- a/components/adblock/core/resources/adblock_resources.grd
++++ b/components/adblock/core/resources/adblock_resources.grd
+@@ -27,6 +27,8 @@
+     <includes>
+       <include name="IDR_ADBLOCK_ELEMHIDE_JS" file="elemhide.js" type="BINDATA" />
+       <include name="IDR_ADBLOCK_RUST_RESOURCES_JSON" file="ublock_origin/resources.json" type="BINDATA" compress="gzip" />
++      <include name="IDR_ADBLOCK_PROCEDURAL_FILTERS_JS" file="brave/procedural_filters.js" type="BINDATA" />
++      <include name="IDR_ADBLOCK_PROCEDURAL_ACTIONS_JST" file="procedural_actions.jst" type="BINDATA" />
+       <include name="IDR_ADBLOCK_ELEMHIDE_FOR_SELECTOR_JS" file="elemhide_for_selector.jst" type="BINDATA" />
+       <include name="IDR_ADBLOCK_ELEMHIDE_EMU_JS" file="elemhideemu.jst" type="BINDATA" />
+       <include name="IDR_ADBLOCK_SNIPPETS_JS" file="${root_gen_dir}/components/adblock/core/resources/snippets.jst" use_base_dir="false" type="BINDATA" compress="gzip" />
+diff --git a/components/adblock/core/resources/procedural_actions.jst b/components/adblock/core/resources/procedural_actions.jst
+new file mode 100644
+--- /dev/null
++++ b/components/adblock/core/resources/procedural_actions.jst
+@@ -0,0 +1,88 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++// Applies adblock-rust's procedural and action rules to the frame, now and
++// after each change of the document. The element hider fills the two slots
++// below with brave/procedural_filters.js and a JSON array of rules.
++(() => {
++{{proceduralFilters}}
++
++const actionFilters = {{actions}};
++
++// Inline style declarations are set through the CSSOM, which the page's
++// Content Security Policy does not restrict.
++const applyStyle = (element, style) => {
++  for (const declaration of style.split(';')) {
++    const colon = declaration.indexOf(':');
++    if (colon < 0) {
++      continue;
++    }
++    const name = declaration.slice(0, colon).trim();
++    let value = declaration.slice(colon + 1).trim();
++    const important = /!\s*important$/i.test(value);
++    if (important) {
++      value = value.replace(/!\s*important$/i, '').trim();
++    }
++    element.style.setProperty(name, value, important ? 'important' : '');
++  }
++};
++
++const performAction = (element, action) => {
++  if (action == null) {
++    applyStyle(element, 'display: none !important');
++  } else if (action.type === 'style') {
++    applyStyle(element, action.arg);
++  } else if (action.type === 'remove') {
++    element.remove();
++  } else if (action.type === 'remove-attr') {
++    element.removeAttribute(action.arg);
++  } else if (action.type === 'remove-class') {
++    // Removing a class that is not there would still cause a mutation.
++    if (element.classList.contains(action.arg)) {
++      element.classList.remove(action.arg);
++    }
++  }
++};
++
++// Without initial nodes, applyCompiledSelector searches the whole document
++// and evaluates a leading css-selector or xpath operator once.
++const applyFilters = () => {
++  for (const { selector, action } of actionFilters) {
++    try {
++      applyCompiledSelector(compileProceduralSelector(selector))
++          .forEach((element) => performAction(element, action));
++    } catch (e) {
++      console.error('Failed to apply filter ' + JSON.stringify(selector) +
++                    ': ' + e.message);
++    }
++  }
++};
++
++// A change can make an existing element match (text added to it, a class
++// set on it), so each round of changes reruns the whole pass, at most once
++// every kMinInterval ms. The observer is disconnected while the actions run,
++// which also drops its pending records, so they do not trigger it again.
++const kMinInterval = 200;
++let lastPass = 0;
++let passPending = false;
++const observer = new MutationObserver(() => {
++  if (passPending) {
++    return;
++  }
++  passPending = true;
++  setTimeout(runPass, Math.max(0, lastPass + kMinInterval - performance.now()));
++});
++const observe = () => observer.observe(document, {
++  attributes: true,
++  characterData: true,
++  childList: true,
++  subtree: true,
++});
++const runPass = () => {
++  passPending = false;
++  observer.disconnect();
++  applyFilters();
++  lastPass = performance.now();
++  observe();
++};
++runPass();
++})();
+--

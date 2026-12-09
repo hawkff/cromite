@@ -1,0 +1,178 @@
+From: hawkff <109485367+hawkff@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 22:31:45 +0000
+Subject: Move existing ad blocking list choices to the new defaults
+
+Once per profile, at the first start with adblock-rust, the list
+selection made while eyeo's engine filtered is updated. A selection that
+is still the old default (EasyList, BadBlock Lite, 1Hosts Lite, "ABP
+filters" and "Cromite experimental filters") becomes the new default
+selection, with the regional list for the device language. Any other
+selection keeps the user's lists, loses the two lists that ran
+snippets, and gains the new default lists except EasyList, which the
+user may have turned off on purpose. New profiles start with the new
+defaults and are not changed again. Allowed sites, custom filters and
+custom filter lists are kept as they are.
+
+License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
+
+---
+ .../factories/subscription_service_factory.cc | 57 ++++++++++++++++++-
+ .../adblock/core/common/adblock_prefs.cc      |  3 +
+ .../adblock/core/common/adblock_prefs.h       |  2 +
+ .../core/subscription/subscription_config.cc  |  6 ++
+ .../core/subscription/subscription_config.h   |  3 +
+ 5 files changed, 68 insertions(+), 3 deletions(-)
+
+diff --git a/components/adblock/content/browser/factories/subscription_service_factory.cc b/components/adblock/content/browser/factories/subscription_service_factory.cc
+--- a/components/adblock/content/browser/factories/subscription_service_factory.cc
++++ b/components/adblock/content/browser/factories/subscription_service_factory.cc
+@@ -190,7 +190,7 @@ void InstallFirstRunDefaultAdblockSubscription(
+ 
+ bool InstallFirstRunAdblockSubscriptionsCheckingLocale(
+     std::string_view language,
+-    std::unique_ptr<FilteringConfiguration>& adblock_filtering_configuration) {
++    FilteringConfiguration* adblock_filtering_configuration) {
+   bool language_specific_subscription_installed = false;
+   // On first run, install additional subscriptions.
+   for (const auto& subscription : adblock::config::GetKnownSubscriptions()) {
+@@ -208,6 +208,53 @@ bool InstallFirstRunAdblockSubscriptionsCheckingLocale(
+   return language_specific_subscription_installed;
+ }
+ 
++// Moves a list selection made while eyeo's engine filtered to the lists
++// meant for adblock-rust, once per profile. An untouched default selection
++// becomes the new default selection. Otherwise the user's lists stay, the two
++// lists that ran snippets go, and the new default lists and the lists for the
++// device language are added, except EasyList, which the user may have turned
++// off on purpose.
++void MigrateFilterListsToAdblockRust(PrefService* prefs,
++                                     std::string_view locale,
++                                     FilteringConfiguration* configuration) {
++  if (prefs->GetBoolean(common::prefs::kAdblockRustListsMigrated)) {
++    return;
++  }
++  prefs->SetBoolean(common::prefs::kAdblockRustListsMigrated, true);
++
++  std::string_view language = language::ExtractBaseLanguage(locale);
++  if (language.empty()) {
++    language = "en";
++  }
++  std::vector<GURL> lists = configuration->GetFilterLists();
++  std::vector<GURL> eyeo_defaults = config::GetEyeoEngineDefaultLists();
++  std::ranges::sort(lists);
++  std::ranges::sort(eyeo_defaults);
++  if (lists == eyeo_defaults) {
++    for (const GURL& url : lists) {
++      configuration->RemoveFilterList(url);
++    }
++    InstallFirstRunAdblockSubscriptionsCheckingLocale(language, configuration);
++    return;
++  }
++  configuration->RemoveFilterList(AntiCVUrl());
++  configuration->RemoveFilterList(ExperimentalFiltersUrl());
++  for (const auto& subscription : config::GetKnownSubscriptions()) {
++    const bool is_new_default =
++        subscription.first_run ==
++            SubscriptionFirstRunBehavior::SubscribeAtFirstRun &&
++        subscription.url != DefaultSubscriptionUrl();
++    const bool is_language_list =
++        subscription.first_run ==
++            SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch &&
++        std::ranges::find(subscription.languages, language) !=
++            subscription.languages.end();
++    if (is_new_default || is_language_list) {
++      configuration->AddFilterList(subscription.url);
++    }
++  }
++}
++
+ void CheckAndRunFirstRunLogic(
+     std::string_view locale,
+     PrefService* prefs,
+@@ -219,11 +266,13 @@ void CheckAndRunFirstRunLogic(
+         std::make_unique<PersistentFilteringConfiguration>(
+             prefs, kAdblockFilteringConfigurationName);
+     std::string_view language = language::ExtractBaseLanguage(locale);
+-    if (language.size() != 2u) {
++    if (language.empty()) {
+       language = "en";
+     }
++    // A new profile starts with the adblock-rust lists.
++    prefs->SetBoolean(common::prefs::kAdblockRustListsMigrated, true);
+     if (!InstallFirstRunAdblockSubscriptionsCheckingLocale(
+-            language, adblock_filtering_configuration)) {
++            language, adblock_filtering_configuration.get())) {
+       InstallFirstRunDefaultAdblockSubscription(
+           adblock_filtering_configuration);
+     }
+@@ -413,6 +462,8 @@ SubscriptionServiceFactory::BuildServiceInstanceForBrowserContext(
+         kAdblockFilteringConfigurationName) {
+       CheckAdblockCliSwitches(persisted_configuration.get());
+       TranslateCombinedFilterListsToStandalone(persisted_configuration.get());
++      MigrateFilterListsToAdblockRust(prefs, GetLocale(),
++                                      persisted_configuration.get());
+     }
+     subscription_service->InstallFilteringConfiguration(
+         std::move(persisted_configuration));
+diff --git a/components/adblock/core/common/adblock_prefs.cc b/components/adblock/core/common/adblock_prefs.cc
+--- a/components/adblock/core/common/adblock_prefs.cc
++++ b/components/adblock/core/common/adblock_prefs.cc
+@@ -53,6 +53,8 @@ const char kAdblockMoreOptionsEnabled[] = "adblock.more_options";
+ const char kInstallFirstStartSubscriptions[] =
+     "adblock.install_first_run_subscriptions";
+ 
++const char kAdblockRustListsMigrated[] = "adblock.rust_lists_migrated";
++
+ // Dictionary mapping subscription filename to subscription content hash,
+ // stored in Tracked Preferences to ensure untrusted subscription files aren't
+ // added, or existing subscription files aren't modified.
+@@ -91,6 +93,7 @@ void RegisterProfilePrefs(PrefRegistrySimple* registry) {
+   registry->RegisterListPref(kAdblockSubscriptionsLegacy, {});
+   registry->RegisterListPref(kAdblockCustomSubscriptionsLegacy, {});
+   registry->RegisterBooleanPref(kInstallFirstStartSubscriptions, true);
++  registry->RegisterBooleanPref(kAdblockRustListsMigrated, false);
+   registry->RegisterDictionaryPref(kSubscriptionSignatures);
+   registry->RegisterStringPref(kLastUsedSchemaVersion, "");
+   registry->RegisterDictionaryPref(kSubscriptionMetadata);
+diff --git a/components/adblock/core/common/adblock_prefs.h b/components/adblock/core/common/adblock_prefs.h
+--- a/components/adblock/core/common/adblock_prefs.h
++++ b/components/adblock/core/common/adblock_prefs.h
+@@ -35,6 +35,8 @@ extern const char kAdblockSubscriptionsLegacy[];
+ extern const char kAdblockCustomSubscriptionsLegacy[];
+ extern const char kAdblockMoreOptionsEnabled[];
+ extern const char kInstallFirstStartSubscriptions[];
++// Whether the list selection has been moved to the adblock-rust defaults.
++extern const char kAdblockRustListsMigrated[];
+ extern const char kSubscriptionSignatures[];
+ extern const char kLastUsedSchemaVersion[];
+ extern const char kSubscriptionMetadata[];
+diff --git a/components/adblock/core/subscription/subscription_config.cc b/components/adblock/core/subscription/subscription_config.cc
+--- a/components/adblock/core/subscription/subscription_config.cc
++++ b/components/adblock/core/subscription/subscription_config.cc
+@@ -542,6 +542,12 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+   return *recommendations;
+ }
+ 
++std::vector<GURL> config::GetEyeoEngineDefaultLists() {
++  return {DefaultSubscriptionUrl(), ProjectCopyUrl("badblock_lite.txt"),
++          ProjectCopyUrl("badmojr-1Hosts-master-Lite-adblock.txt"),
++          AntiCVUrl(), ExperimentalFiltersUrl()};
++}
++
+ uint8_t config::GetScriptletPermissions(const GURL& url) {
+   if (!url.SchemeIs(url::kHttpsScheme)) {
+     return 0;
+diff --git a/components/adblock/core/subscription/subscription_config.h b/components/adblock/core/subscription/subscription_config.h
+--- a/components/adblock/core/subscription/subscription_config.h
++++ b/components/adblock/core/subscription/subscription_config.h
+@@ -119,6 +119,9 @@ namespace config {
+ // The list contains recommendations for all languages.
+ const std::vector<KnownSubscriptionInfo>& GetKnownSubscriptions();
+ 
++// Returns the lists a new profile got while eyeo's engine filtered.
++std::vector<GURL> GetEyeoEngineDefaultLists();
++
+ // Returns whether a subscription from |url| is allowed to provide
+ // privileged filters.
+ bool AllowPrivilegedFilters(const GURL& url);
+--
