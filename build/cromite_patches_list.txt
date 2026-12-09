@@ -369,5 +369,7 @@ Show-the-blocked-page-text-without-a-list-name.patch
 Count-blocked-and-allowed-requests-for-all-lists-together.patch
 Remove-the-recommended-filter-list-installer.patch
 Use-the-default-filter-lists-of-uBlock-Origin-and-Brave.patch
+Remove-tracking-parameters-from-navigations.patch
+Download-filter-lists-only-from-their-publishers.patch
 
 # extension patches
