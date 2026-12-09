@@ -17,7 +17,8 @@ storage or rewrite responses, run only from uBlock Origin's own lists. The
 setting "Let filter lists fix pages with
 scripts" turns all scriptlets off.
 
-The engine is kept on disk and rebuilt only when a list changes.
+The engine is kept on disk and rebuilt when a list changes or the browser is
+updated.
 
 Some filter options are not supported:
 - `$header` and `$sitekey`;
@@ -63,8 +64,14 @@ the request headers, including the user agent:
 - for some regional lists, their publisher's own site or eyeo's
   `easylist-downloads.adblockplus.org`.
 
-When the first download of a list cannot reach its publisher, the browser
-uses a copy from https://hawkff.github.io/cromite/filters/, served by GitHub
-Pages. See the
+When the first download of a list cannot reach its publisher, some lists have
+a second address:
+- uBlock Origin's lists: `ublockorigin.pages.dev`;
+- the Online Malicious URL Blocklist: `curbengh.github.io`;
+- EasyList Cookie Notices: uBlock Origin's copy on `ublockorigin.github.io`;
+- EasyList, EasyPrivacy, 1Hosts Lite and most regional lists: a copy on
+  https://hawkff.github.io/cromite/filters/, served by GitHub Pages.
+
+The other lists have no second address. See the
 [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 The project gets no access logs.
