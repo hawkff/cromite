@@ -18,14 +18,73 @@ response.
 License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 
 ---
- .../browser/adblock_url_loader_factory.cc     | 105 ++++++++++++++++--
- .../adblock/rust/engine_set/engine_set.rs     |  60 +++++++++-
- 2 files changed, 152 insertions(+), 13 deletions(-)
+ .../browser/adblock_content_browser_client.h  |   3 +-
+ .../content/browser/adblock_context_data.cc   |   6 +-
+ .../content/browser/adblock_context_data.h    |   3 +-
+ .../browser/adblock_url_loader_factory.cc     | 161 ++++++++++++++++--
+ .../browser/adblock_url_loader_factory.h      |   5 +
+ .../adblock/rust/engine_set/engine_set.rs     |  60 ++++++-
+ 6 files changed, 220 insertions(+), 18 deletions(-)
 
+diff --git a/components/adblock/content/browser/adblock_content_browser_client.h b/components/adblock/content/browser/adblock_content_browser_client.h
+--- a/components/adblock/content/browser/adblock_content_browser_client.h
++++ b/components/adblock/content/browser/adblock_content_browser_client.h
+@@ -421,7 +421,8 @@ void AdblockContentBrowserClient<ContentBrowserClientBase>::
+               : RequestInitiator(request_initiator.GetURL());
+     AdblockContextData::StartProxying(
+         eyeo_browser_context, initiator, std::move(proxied_receiver),
+-        std::move(target_factory_remote));
++        std::move(target_factory_remote),
++        GetHostContentSettingsMap(browser_context));
+   }
+ }
+ 
+diff --git a/components/adblock/content/browser/adblock_context_data.cc b/components/adblock/content/browser/adblock_context_data.cc
+--- a/components/adblock/content/browser/adblock_context_data.cc
++++ b/components/adblock/content/browser/adblock_context_data.cc
+@@ -33,7 +33,8 @@ void AdblockContextData::StartProxying(
+     content::BrowserContext* browser_context,
+     RequestInitiator initiator,
+     mojo::PendingReceiver<network::mojom::URLLoaderFactory> receiver,
+-    mojo::PendingRemote<network::mojom::URLLoaderFactory> target_factory) {
++    mojo::PendingRemote<network::mojom::URLLoaderFactory> target_factory,
++    HostContentSettingsMap* settings_map) {
+   const void* const kAdblockContextUserDataKey = &kAdblockContextUserDataKey;
+   auto* self = static_cast<AdblockContextData*>(
+       browser_context->GetUserData(kAdblockContextUserDataKey));
+@@ -49,7 +50,8 @@ void AdblockContextData::StartProxying(
+           browser_context),
+       adblock::ElementHiderFactory::GetForBrowserContext(browser_context),
+       adblock::ContentSecurityPolicyInjectorFactory::GetForBrowserContext(
+-          browser_context)};
++          browser_context),
++      settings_map};
+   auto proxy = std::make_unique<adblock::AdblockURLLoaderFactory>(
+       std::move(config), std::move(initiator), std::move(receiver),
+       std::move(target_factory),
+diff --git a/components/adblock/content/browser/adblock_context_data.h b/components/adblock/content/browser/adblock_context_data.h
+--- a/components/adblock/content/browser/adblock_context_data.h
++++ b/components/adblock/content/browser/adblock_context_data.h
+@@ -43,7 +43,8 @@ class AdblockContextData : public base::SupportsUserData::Data {
+       content::BrowserContext* browser_context,
+       RequestInitiator initiator,
+       mojo::PendingReceiver<network::mojom::URLLoaderFactory> receiver,
+-      mojo::PendingRemote<network::mojom::URLLoaderFactory> target_factory);
++      mojo::PendingRemote<network::mojom::URLLoaderFactory> target_factory,
++      HostContentSettingsMap* settings_map);
+ 
+  private:
+   AdblockContextData();
 diff --git a/components/adblock/content/browser/adblock_url_loader_factory.cc b/components/adblock/content/browser/adblock_url_loader_factory.cc
 --- a/components/adblock/content/browser/adblock_url_loader_factory.cc
 +++ b/components/adblock/content/browser/adblock_url_loader_factory.cc
-@@ -33,6 +33,7 @@
+@@ -28,11 +28,13 @@
+ #include "components/adblock/content/browser/resource_classification_runner.h"
+ #include "components/adblock/core/features.h"
+ #include "components/adblock/core/subscription/subscription_service.h"
++#include "components/content_settings/core/browser/host_content_settings_map.h"
+ #include "content/public/browser/browser_thread.h"
+ #include "content/public/browser/render_frame_host.h"
  #include "content/public/browser/render_process_host.h"
  #include "content/public/browser/web_contents.h"
  #include "net/base/url_util.h"
@@ -33,7 +92,18 @@ diff --git a/components/adblock/content/browser/adblock_url_loader_factory.cc b/
  #include "net/http/http_status_code.h"
  #include "net/http/http_util.h"
  #include "services/network/public/cpp/resource_request.h"
-@@ -199,6 +200,9 @@ class AdblockURLLoaderFactory::InProgressRequest
+@@ -196,9 +198,20 @@ class AdblockURLLoaderFactory::InProgressRequest
+       ::mojo::PendingRemote<network::mojom::URLLoaderClient> client,
+       const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
+       FilterMatchResult result);
++  void OnOriginalPopupFilterMatchResult(
++      uint32_t options,
++      network::ResourceRequest request,
++      const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
++      mojo::PendingReceiver<network::mojom::URLLoader> target_loader,
++      mojo::PendingRemote<network::mojom::URLLoaderClient> proxy_client,
++      const absl::optional<GURL>& rewrite,
++      FilterMatchResult result);
    void OnRedirectFilterMatchResult(const net::RedirectInfo& redirect_info,
                                     network::mojom::URLResponseHeadPtr head,
                                     FilterMatchResult result);
@@ -43,7 +113,7 @@ diff --git a/components/adblock/content/browser/adblock_url_loader_factory.cc b/
    void OnProcessHeadersResult(
        ::network::mojom::URLResponseHeadPtr head,
        ::mojo::ScopedDataPipeConsumerHandle body,
-@@ -234,10 +238,20 @@ class AdblockURLLoaderFactory::InProgressRequest
+@@ -234,10 +247,20 @@ class AdblockURLLoaderFactory::InProgressRequest
        base::OnceCallback<void(const absl::optional<GURL>&)> callback,
        const absl::optional<GURL>& url);
    void SetPreCommitUrlForFrame();
@@ -64,7 +134,7 @@ diff --git a/components/adblock/content/browser/adblock_url_loader_factory.cc b/
    GURL request_url_;
    int request_id_;
    bool is_document_request_;
-@@ -257,6 +271,13 @@ class AdblockURLLoaderFactory::InProgressRequest
+@@ -257,6 +280,13 @@ class AdblockURLLoaderFactory::InProgressRequest
    // Set by the first terminal status sent to |target_client_|; every later
    // step of this request is then dropped.
    bool completed_ = false;
@@ -78,7 +148,7 @@ diff --git a/components/adblock/content/browser/adblock_url_loader_factory.cc b/
    base::WeakPtrFactory<AdblockURLLoaderFactory::InProgressRequest>
        weak_factory_{this};
  };
-@@ -280,28 +301,30 @@ AdblockURLLoaderFactory::InProgressRequest::InProgressRequest(
+@@ -280,28 +310,30 @@ AdblockURLLoaderFactory::InProgressRequest::InProgressRequest(
        factory_(factory),
        target_client_(std::move(client)),
        loader_receiver_(this, std::move(loader_receiver)) {
@@ -117,7 +187,7 @@ diff --git a/components/adblock/content/browser/adblock_url_loader_factory.cc b/
    target_client_.set_disconnect_handler(base::BindOnce(
        &InProgressRequest::OnClientDisconnected, weak_factory_.GetWeakPtr()));
  }
-@@ -309,8 +332,27 @@ AdblockURLLoaderFactory::InProgressRequest::InProgressRequest(
+@@ -309,8 +341,27 @@ AdblockURLLoaderFactory::InProgressRequest::InProgressRequest(
  void AdblockURLLoaderFactory::InProgressRequest::FollowRedirect(
      network::HttpRequestHeadersUpdateParams headers_update_params,
      const absl::optional<GURL>& new_url) {
@@ -147,12 +217,29 @@ diff --git a/components/adblock/content/browser/adblock_url_loader_factory.cc b/
    }
  }
  
-@@ -618,6 +660,33 @@ void AdblockURLLoaderFactory::InProgressRequest::OnRedirectFilterMatchResult(
+@@ -495,7 +546,14 @@ void AdblockURLLoaderFactory::InProgressRequest::OnProcessResponseHeaders2(
+ 
+ void AdblockURLLoaderFactory::InProgressRequest::CheckRewriteFilterMatch(
+     CheckRewriteFilterMatchCallback callback) {
+-  if (IsRequestInitiatorDestroyed()) {
++  // The proxy follows the ads setting of the page being left, so a main frame
++  // navigation into an allowed site is checked here and keeps its parameters.
++  HostContentSettingsMap* settings_map = factory_->config_.settings_map;
++  if (IsRequestInitiatorDestroyed() ||
++      (is_document_request_ && settings_map &&
++       settings_map->GetContentSetting(request_url_, GURL(),
++                                       ContentSettingsType::ADS) ==
++           CONTENT_SETTING_ALLOW)) {
+     PostRewriteCallbackToUI(std::move(callback), absl::optional<GURL>{});
+     return;
+   }
+@@ -618,6 +676,40 @@ void AdblockURLLoaderFactory::InProgressRequest::OnRedirectFilterMatchResult(
      OnRequestError(net::ERR_BLOCKED_BY_ADMINISTRATOR);
      return;
    }
-+  // FollowRedirect() takes a new URL only without credentials.
-+  if (IsNavigation() &&
++  // FollowRedirect() takes a new URL only without credentials. A cleaned hop
++  // comes back here only for the block check of its cleaned URL.
++  if (!redirect_rewrite_ && IsNavigation() &&
 +      redirect_info.new_method == net::HttpRequestHeaders::kGetMethod &&
 +      !redirect_info.new_url.has_username() &&
 +      !redirect_info.new_url.has_password()) {
@@ -177,11 +264,35 @@ diff --git a/components/adblock/content/browser/adblock_url_loader_factory.cc b/
 +    redirect_info.new_url = *rewrite;
 +    request_url_ = *rewrite;
 +    redirect_rewrite_ = *rewrite;
++    // The network loader fetches the cleaned URL, so it must pass the block
++    // check before the client follows the redirect.
++    CheckFilterMatch(base::BindOnce(
++        &InProgressRequest::OnRedirectFilterMatchResult,
++        weak_factory_.GetWeakPtr(), redirect_info, std::move(head)));
++    return;
 +  }
    target_client_->OnReceiveRedirect(redirect_info, std::move(head));
  }
  
-@@ -683,9 +752,18 @@ void AdblockURLLoaderFactory::InProgressRequest::Start(
+@@ -658,6 +750,17 @@ void AdblockURLLoaderFactory::InProgressRequest::Start(
+     return;
+   }
+   if (rewrite) {
++    // A popup rule may match a parameter the rewrite removes, so a popup is
++    // checked at its original URL here and at the rewritten one on restart.
++    if (is_document_request_ && !is_popup_ && !IsRequestInitiatorDestroyed() &&
++        IsPopup(factory_->request_initiator_)) {
++      CheckFilterMatch(base::BindOnce(
++          &InProgressRequest::OnOriginalPopupFilterMatchResult,
++          weak_factory_.GetWeakPtr(), options, std::move(request),
++          traffic_annotation, std::move(target_loader),
++          std::move(proxy_client), rewrite));
++      return;
++    }
+     constexpr int kInternalRedirectStatusCode = net::HTTP_TEMPORARY_REDIRECT;
+     net::RedirectInfo redirect_info = net::RedirectInfo::ComputeRedirectInfo(
+         request.method, request.url, request.site_for_cookies,
+@@ -683,9 +786,18 @@ void AdblockURLLoaderFactory::InProgressRequest::Start(
      head->encoded_data_length = 0;
  
      // Close the connection with the current URLLoader and inform the
@@ -201,7 +312,34 @@ diff --git a/components/adblock/content/browser/adblock_url_loader_factory.cc b/
      target_client_->OnReceiveRedirect(redirect_info, std::move(head));
      return;
    }
-@@ -770,6 +848,11 @@ void AdblockURLLoaderFactory::InProgressRequest::SetPreCommitUrlForFrame() {
+@@ -747,6 +859,26 @@ void AdblockURLLoaderFactory::InProgressRequest::OnRequestFilterMatchResult(
+       std::move(proxy_client), traffic_annotation);
+ }
+ 
++void AdblockURLLoaderFactory::InProgressRequest::
++    OnOriginalPopupFilterMatchResult(
++        uint32_t options,
++        network::ResourceRequest request,
++        const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
++        mojo::PendingReceiver<network::mojom::URLLoader> target_loader,
++        mojo::PendingRemote<network::mojom::URLLoaderClient> proxy_client,
++        const absl::optional<GURL>& rewrite,
++        FilterMatchResult result) {
++  if (completed_) {
++    return;
++  }
++  if (result == FilterMatchResult::kBlockRule) {
++    OnRequestError(net::ERR_BLOCKED_BY_ADMINISTRATOR);
++    return;
++  }
++  Start(options, std::move(request), traffic_annotation,
++        std::move(target_loader), std::move(proxy_client), rewrite);
++}
++
+ void AdblockURLLoaderFactory::InProgressRequest::SetPreCommitUrlForFrame() {
+   DCHECK(IsRequestInitiatedByFrame());
+   content::RenderFrameHost* host =
+@@ -770,6 +902,11 @@ void AdblockURLLoaderFactory::InProgressRequest::SetPreCommitUrlForFrame() {
    }
  }
  
@@ -213,6 +351,28 @@ diff --git a/components/adblock/content/browser/adblock_url_loader_factory.cc b/
  bool AdblockURLLoaderFactory::InProgressRequest::IsRequestInitiatedByFrame()
      const {
    return factory_->request_initiator_.IsFrame();
+diff --git a/components/adblock/content/browser/adblock_url_loader_factory.h b/components/adblock/content/browser/adblock_url_loader_factory.h
+--- a/components/adblock/content/browser/adblock_url_loader_factory.h
++++ b/components/adblock/content/browser/adblock_url_loader_factory.h
+@@ -28,6 +28,8 @@
+ #include "services/network/public/mojom/url_loader_factory.mojom.h"
+ #include "url/gurl.h"
+ 
++class HostContentSettingsMap;
++
+ namespace adblock {
+ 
+ class SubscriptionService;
+@@ -47,6 +49,9 @@ struct AdblockURLLoaderFactoryConfig {
+   raw_ptr<ElementHider, DisableDanglingPtrDetection> element_hider = nullptr;
+   raw_ptr<ContentSecurityPolicyInjector, DisableDanglingPtrDetection>
+       csp_injector = nullptr;
++  // The map of the frame's own profile, which holds the allowed sites.
++  raw_ptr<HostContentSettingsMap, DisableDanglingPtrDetection> settings_map =
++      nullptr;
+ };
+ 
+ // Processing network requests and responses.
 diff --git a/components/adblock/rust/engine_set/engine_set.rs b/components/adblock/rust/engine_set/engine_set.rs
 --- a/components/adblock/rust/engine_set/engine_set.rs
 +++ b/components/adblock/rust/engine_set/engine_set.rs
