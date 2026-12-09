@@ -306,7 +306,7 @@ diff --git a/components/adblock/content/browser/element_hider.h b/components/adb
 diff --git a/components/adblock/content/browser/element_hider_impl.cc b/components/adblock/content/browser/element_hider_impl.cc
 --- a/components/adblock/content/browser/element_hider_impl.cc
 +++ b/components/adblock/content/browser/element_hider_impl.cc
-@@ -121,7 +121,6 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
+@@ -129,7 +129,6 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
      const SubscriptionService::Snapshot subscription_collections,
      const GURL url,
      const std::vector<GURL> frame_hierarchy,
@@ -314,7 +314,7 @@ diff --git a/components/adblock/content/browser/element_hider_impl.cc b/componen
      bool scriptlets_enabled) {
    TRACE_EVENT1("eyeo", "PrepareElemhideEmulationData", "url", url.spec());
  
-@@ -130,7 +129,7 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
+@@ -138,7 +137,7 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
    ElementHider::ElemhideInjectionData result;
    for (const auto& collection : subscription_collections) {
      if (collection->FindBySpecialFilter(SpecialFilterType::Document, url,
@@ -323,7 +323,7 @@ diff --git a/components/adblock/content/browser/element_hider_impl.cc b/componen
        continue;
      }
      SubscriptionCollection::CosmeticResources resources =
-@@ -140,7 +139,7 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
+@@ -148,7 +147,7 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
        result.snippet_js += resources.injected_script;
      }
      if (collection->FindBySpecialFilter(SpecialFilterType::Elemhide, url,
@@ -332,7 +332,7 @@ diff --git a/components/adblock/content/browser/element_hider_impl.cc b/componen
        continue;
      }
      std::ranges::move(resources.hide_selectors,
-@@ -226,7 +225,6 @@ void ElementHiderImpl::ApplyElementHidingEmulationOnPage(
+@@ -236,7 +235,6 @@ void ElementHiderImpl::ApplyElementHidingEmulationOnPage(
      GURL url,
      std::vector<GURL> frame_hierarchy,
      content::RenderFrameHost* render_frame_host,
@@ -340,7 +340,7 @@ diff --git a/components/adblock/content/browser/element_hider_impl.cc b/componen
      base::OnceCallback<void(const ElemhideInjectionData&)> on_finished) {
    auto* info = EyeoDocumentInfo::GetForCurrentDocument(render_frame_host);
    if (info && info->IsElementHidingDone()) {
-@@ -238,7 +236,6 @@ void ElementHiderImpl::ApplyElementHidingEmulationOnPage(
+@@ -248,7 +246,6 @@ void ElementHiderImpl::ApplyElementHidingEmulationOnPage(
        base::BindOnce(&PrepareElemhideEmulationData,
                       subscription_service_->GetCurrentSnapshot(),
                       std::move(url), std::move(frame_hierarchy),

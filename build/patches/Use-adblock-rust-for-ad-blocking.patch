@@ -69,34 +69,35 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  .../core/converter/parser/snippet_tokenizer.h |  46 --
  .../core/converter/parser/url_filter.cc       | 230 ------
  .../core/converter/parser/url_filter.h        |  50 --
- .../converter/parser/url_filter_options.cc    | 265 -------
- .../converter/parser/url_filter_options.h     | 122 ----
+ .../converter/parser/url_filter_options.cc    | 265 ------
+ .../converter/parser/url_filter_options.h     | 122 ---
  .../core/converter/serializer/BUILD.gn        |  35 -
  .../serializer/filter_keyword_extractor.cc    |  64 --
  .../serializer/filter_keyword_extractor.h     |  59 --
- .../serializer/flatbuffer_serializer.cc       | 588 ---------------
- .../serializer/flatbuffer_serializer.h        | 161 -----
- .../core/converter/serializer/serializer.h    |  41 --
+ .../serializer/flatbuffer_serializer.cc       | 588 --------------
+ .../serializer/flatbuffer_serializer.h        | 161 ----
+ .../core/converter/serializer/serializer.h    |  41 -
  components/adblock/core/resources/BUILD.gn    |  40 +-
- .../core/schema/filter_list_schema.fbs        | 162 +----
+ .../core/schema/filter_list_schema.fbs        | 162 +---
  components/adblock/core/subscription/BUILD.gn |  17 +-
  .../core/subscription/adblock_rust_engine.cc  | 153 ++++
  .../core/subscription/adblock_rust_engine.h   |  76 ++
  .../core/subscription/conversion_executors.h  |   1 -
  .../core/subscription/domain_splitter.cc      |  76 --
  .../core/subscription/domain_splitter.h       |  56 --
- ...filtering_configuration_maintainer_impl.cc | 114 ++-
- .../filtering_configuration_maintainer_impl.h |  18 +-
+ .../filtering_configuration_maintainer.h      |   3 +-
+ ...filtering_configuration_maintainer_impl.cc | 124 ++-
+ .../filtering_configuration_maintainer_impl.h |  21 +-
  .../subscription/installed_subscription.cc    |  22 -
- .../subscription/installed_subscription.h     |  89 +--
- .../installed_subscription_impl.cc            | 578 +--------------
+ .../subscription/installed_subscription.h     |  89 +-
+ .../installed_subscription_impl.cc            | 578 +------------
  .../installed_subscription_impl.h             |  97 +--
  .../core/subscription/pattern_matcher.cc      | 277 -------
  .../core/subscription/pattern_matcher.h       |  35 -
- .../core/subscription/regex_matcher.cc        | 162 -----
+ .../core/subscription/regex_matcher.cc        | 162 ----
  .../adblock/core/subscription/regex_matcher.h |  75 --
  .../subscription/subscription_collection.h    |  46 +-
- .../subscription_collection_impl.cc           | 428 ++++-------
+ .../subscription_collection_impl.cc           | 428 ++++------
  .../subscription_collection_impl.h            |  36 +-
  .../core/subscription/subscription_config.cc  |  14 +
  .../core/subscription/subscription_config.h   |  10 +
@@ -104,8 +105,8 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  .../subscription/url_keyword_extractor.cc     |  66 --
  .../core/subscription/url_keyword_extractor.h |  59 --
  components/adblock/rust/engine_set/BUILD.gn   |  19 +
- .../adblock/rust/engine_set/engine_set.rs     | 676 ++++++++++++++++++
- 69 files changed, 1417 insertions(+), 4966 deletions(-)
+ .../adblock/rust/engine_set/engine_set.rs     | 762 ++++++++++++++++++
+ 70 files changed, 1518 insertions(+), 4967 deletions(-)
  delete mode 100644 components/adblock/core/converter/converter_main.cc
  delete mode 100644 components/adblock/core/converter/parser/content_filter.cc
  delete mode 100644 components/adblock/core/converter/parser/content_filter.h
@@ -4329,6 +4330,19 @@ deleted file mode 100644
 -}  // namespace adblock
 -
 -#endif  // COMPONENTS_ADBLOCK_CORE_SUBSCRIPTION_DOMAIN_SPLITTER_H_
+diff --git a/components/adblock/core/subscription/filtering_configuration_maintainer.h b/components/adblock/core/subscription/filtering_configuration_maintainer.h
+--- a/components/adblock/core/subscription/filtering_configuration_maintainer.h
++++ b/components/adblock/core/subscription/filtering_configuration_maintainer.h
+@@ -54,7 +54,8 @@ class FilteringConfigurationMaintainer {
+   // Removes all subscriptions with InstalationState::AutoInstalled
+   virtual void RemoveAutoInstalledSubscriptions() = 0;
+ 
+-  // Whether the installed filter lists have been read from disk.
++  // Whether the installed filter lists have been read from disk, and the
++  // engine in use has the current custom filters.
+   virtual bool IsInitialized() const = 0;
+   // Runs `callback` once the installed filter lists have been read from disk,
+   // or at once if they already have been.
 diff --git a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
 --- a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
 +++ b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
@@ -4407,16 +4421,17 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
  }
  
  std::vector<scoped_refptr<Subscription>>
-@@ -156,7 +166,7 @@ void FilteringConfigurationMaintainerImpl::OnCustomFiltersChanged(
+@@ -156,7 +166,8 @@ void FilteringConfigurationMaintainerImpl::OnCustomFiltersChanged(
  }
  
  bool FilteringConfigurationMaintainerImpl::IsInitialized() const {
 -  return status_ == StorageStatus::Initialized;
-+  return status_ == StorageStatus::Initialized && engine_;
++  return status_ == StorageStatus::Initialized && engine_ &&
++         !custom_filters_pending_;
  }
  
  void FilteringConfigurationMaintainerImpl::RunWhenInitialized(
-@@ -171,7 +181,7 @@ void FilteringConfigurationMaintainerImpl::RunWhenInitialized(
+@@ -171,7 +182,7 @@ void FilteringConfigurationMaintainerImpl::RunWhenInitialized(
  
  void FilteringConfigurationMaintainerImpl::InstallMissingSubscriptions() {
    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -4425,7 +4440,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    // Subscriptions that are either installed or being installed:
    auto installed_subscriptions = GetReadySubscriptions();
    std::ranges::copy(GetPendingSubscriptions(),
-@@ -196,7 +206,7 @@ void FilteringConfigurationMaintainerImpl::InstallMissingSubscriptions() {
+@@ -196,7 +207,7 @@ void FilteringConfigurationMaintainerImpl::InstallMissingSubscriptions() {
  
  void FilteringConfigurationMaintainerImpl::RemoveUnneededSubscriptions() {
    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -4434,7 +4449,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    // Subscriptions that are either installed or being installed:
    auto installed_subscriptions = GetReadySubscriptions();
    std::ranges::copy(GetPendingSubscriptions(),
-@@ -224,7 +234,7 @@ void FilteringConfigurationMaintainerImpl::RemoveUnneededSubscriptions() {
+@@ -224,7 +235,7 @@ void FilteringConfigurationMaintainerImpl::RemoveUnneededSubscriptions() {
  
  void FilteringConfigurationMaintainerImpl::InitializeStorage() {
    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -4443,7 +4458,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    VLOG(1) << "[eyeo] FilteringConfigurationMaintainer starting.";
    TRACE_EVENT_ASYNC_BEGIN1(
        "eyeo", "FilteringConfigurationMaintainerImpl::InitializeStorage",
-@@ -237,7 +247,7 @@ void FilteringConfigurationMaintainerImpl::InitializeStorage() {
+@@ -237,7 +248,7 @@ void FilteringConfigurationMaintainerImpl::InitializeStorage() {
  void FilteringConfigurationMaintainerImpl::StorageInitialized(
      std::vector<scoped_refptr<InstalledSubscription>> loaded_subscriptions) {
    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -4452,7 +4467,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    DCHECK(current_state_.empty())
        << "current state was modified before initial state was loaded";
    current_state_ = std::move(loaded_subscriptions);
-@@ -263,12 +273,9 @@ void FilteringConfigurationMaintainerImpl::StorageInitialized(
+@@ -263,12 +274,9 @@ void FilteringConfigurationMaintainerImpl::StorageInitialized(
    TRACE_EVENT_ASYNC_END1(
        "eyeo", "FilteringConfigurationMaintainerImpl::InitializeStorage",
        TRACE_ID_LOCAL(this), "name", configuration_->GetName());
@@ -4468,7 +4483,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
  }
  
  void FilteringConfigurationMaintainerImpl::RemoveDuplicateSubscriptions() {
-@@ -351,7 +358,7 @@ void FilteringConfigurationMaintainerImpl::RunUpdateCheck() {
+@@ -351,7 +359,7 @@ void FilteringConfigurationMaintainerImpl::RunUpdateCheck() {
  void FilteringConfigurationMaintainerImpl::DownloadAndInstallSubscription(
      const GURL& subscription_url) {
    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -4477,7 +4492,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    const bool is_an_update =
        std::ranges::any_of(current_state_, [&](const auto candidate) {
          return candidate->GetSourceUrl() == subscription_url;
-@@ -434,6 +441,7 @@ void FilteringConfigurationMaintainerImpl::SubscriptionAddedToStorage(
+@@ -434,6 +442,7 @@ void FilteringConfigurationMaintainerImpl::SubscriptionAddedToStorage(
              << ", current number of subscriptions: " << current_state_.size();
    }
    UpdatePreloadedSubscriptionProvider();
@@ -4485,7 +4500,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    // Notify "observer"
    subscription_updated_callback_.Run(subscription->GetSourceUrl());
  }
-@@ -463,13 +471,14 @@ void FilteringConfigurationMaintainerImpl::UninstallSubscription(
+@@ -463,13 +472,14 @@ void FilteringConfigurationMaintainerImpl::UninstallSubscription(
      persistent_metadata_->RemoveMetadata(subscription_url);
    }
    UpdatePreloadedSubscriptionProvider();
@@ -4501,7 +4516,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    bool subscription_removed = false;
    auto it = std::ranges::find(current_state_, subscription_url,
                                 &Subscription::GetSourceUrl);
-@@ -505,12 +514,61 @@ void FilteringConfigurationMaintainerImpl::SetCustomFilters() {
+@@ -505,12 +515,70 @@ void FilteringConfigurationMaintainerImpl::SetCustomFilters() {
    for (const auto& filter : filters) {
      VLOG(1) << "[eyeo] Setting custom filter: " << filter;
    }
@@ -4512,6 +4527,9 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
 +                       : conversion_executor_->ConvertCustomFilters(filters);
 +  // The first build after loading the lists includes the custom filters.
 +  if (engine_ || engine_build_in_progress_) {
++    // Navigations wait for the engine with the new filters, so that a reload
++    // right after allowing a site sees the change.
++    custom_filters_pending_ = true;
 +    RebuildEngine();
 +  }
 +}
@@ -4556,6 +4574,12 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
 +  engine_ = std::move(engine);
 +  if (std::exchange(engine_rebuild_needed_, false)) {
 +    RebuildEngine();
++  } else {
++    // This build started after the last change of the custom filters.
++    custom_filters_pending_ = false;
++  }
++  if (!IsInitialized()) {
++    return;
 +  }
 +  // The lists and custom filters are in place now, so a snapshot taken by a
 +  // callback already filters with them.
@@ -4604,10 +4628,13 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    std::vector<GURL> GetReadySubscriptions() const;
    std::vector<GURL> GetPendingSubscriptions() const;
  
-@@ -119,6 +129,12 @@ class FilteringConfigurationMaintainerImpl
+@@ -119,6 +129,15 @@ class FilteringConfigurationMaintainerImpl
    std::set<scoped_refptr<OngoingInstallation>> ongoing_installations_;
    std::vector<scoped_refptr<InstalledSubscription>> current_state_;
    scoped_refptr<InstalledSubscription> custom_filters_;
++  // The custom filters changed after the build in progress or the last
++  // published one started; IsInitialized() is false until a build has them.
++  bool custom_filters_pending_ = false;
 +  const std::string scriptlet_resources_json_;
 +  // Null until the first build has finished.
 +  scoped_refptr<AdblockRustEngine> engine_;
@@ -6996,7 +7023,7 @@ diff --git a/components/adblock/rust/engine_set/engine_set.rs b/components/adblo
 new file mode 100644
 --- /dev/null
 +++ b/components/adblock/rust/engine_set/engine_set.rs
-@@ -0,0 +1,676 @@
+@@ -0,0 +1,762 @@
 +// SPDX-License-Identifier: GPL-2.0-or-later
 +
 +//! All filter lists of one filtering configuration as adblock-rust engines.
@@ -7145,8 +7172,10 @@ new file mode 100644
 +}
 +
 +/// Options a split-out `$document` rule keeps from the original rule.
-+const KEPT_OPTIONS: &[&str] =
-+    &["domain", "from", "third-party", "3p", "first-party", "1p", "match-case"];
++/// `badfilter` keeps a disabled exception disabled in the split-out engine.
++const KEPT_OPTIONS: &[&str] = &[
++    "domain", "from", "third-party", "3p", "first-party", "1p", "match-case", "badfilter",
++];
 +
 +/// Resource type options; a `$popup` rule with one of these also applies to
 +/// ordinary requests of that type.
@@ -7260,19 +7289,16 @@ new file mode 100644
 +    /// Copies the parts of a network rule that need a split-out engine.
 +    /// Returns the rule the main engine keeps, if any.
 +    fn split_network_rule(&mut self, line: &str) -> Option<String> {
-+        let Some((pattern, options)) = split_options(line) else {
++        let Some((pattern, mut options)) = split_options(line) else {
 +            return Some(line.to_string());
 +        };
 +        let exception = pattern.starts_with("@@");
++        let mut main_rule = line.to_string();
 +        let mut keep_in_main = true;
 +
 +        if has_option(&options, &["popup"]) {
-+            let other_options: Vec<&str> = options
-+                .iter()
-+                .copied()
-+                .filter(|option| !option.eq_ignore_ascii_case("popup"))
-+                .collect();
-+            let mut popup_options: Vec<&str> = other_options
++            options.retain(|option| !option.eq_ignore_ascii_case("popup"));
++            let mut popup_options: Vec<&str> = options
 +                .iter()
 +                .copied()
 +                .filter(|option| {
@@ -7282,12 +7308,13 @@ new file mode 100644
 +            popup_options.push("document");
 +            self.popup.push(format!("{}${}", pattern, popup_options.join(",")));
 +            // With another type option the rule also applies to ordinary
-+            // requests of that type.
-+            return has_option(&other_options, TYPE_OPTIONS)
-+                .then(|| format!("{}${}", pattern, other_options.join(",")));
++            // requests of that type, and an exception still goes on to the
++            // split-out engines below (`$document,popup`).
++            keep_in_main = has_option(&options, TYPE_OPTIONS);
++            main_rule = format!("{}${}", pattern, options.join(","));
 +        }
 +        if !exception {
-+            return Some(line.to_string());
++            return keep_in_main.then_some(main_rule);
 +        }
 +        if has_option(&options, &["document", "doc"]) {
 +            self.document.push(as_document_rule(pattern, &options));
@@ -7304,7 +7331,7 @@ new file mode 100644
 +            // Not supported, as in uBlock Origin.
 +            keep_in_main = false;
 +        }
-+        keep_in_main.then(|| line.to_string())
++        keep_in_main.then_some(main_rule)
 +    }
 +}
 +
@@ -7374,7 +7401,13 @@ new file mode 100644
 +            engines.push(engine);
 +        }
 +        let count = u32::from_le_bytes(read_chunk(&mut data)?.try_into().ok()?) as usize;
-+        let mut generic_selectors = Vec::with_capacity(count);
++        // Each selector takes at least its 4-byte length, so a damaged count
++        // cannot ask for more memory than the file could fill.
++        if count > data.len() / 4 {
++            return None;
++        }
++        let mut generic_selectors = Vec::new();
++        generic_selectors.try_reserve_exact(count).ok()?;
 +        for _ in 0..count {
 +            generic_selectors.push(std::str::from_utf8(read_chunk(&mut data)?).ok()?.to_string());
 +        }
@@ -7520,6 +7553,10 @@ new file mode 100644
 +/// token is false.
 +const TRUE_TOKENS: &[&str] = &["env_chromium", "env_mobile", "ext_ublock", "cap_user_stylesheet"];
 +
++/// Deepest nesting of `!` and parentheses in an `!#if` expression; a deeper
++/// expression is false as a whole.
++const MAX_CONDITION_DEPTH: usize = 32;
++
 +/// Evaluates an `!#if` expression: tokens, `!`, `&&`, `||` and parentheses.
 +fn evaluate_condition(expression: &str) -> bool {
 +    let mut tokens = Vec::new();
@@ -7559,49 +7596,53 @@ new file mode 100644
 +        }
 +    }
 +    let mut position = 0;
-+    let value = parse_or(&tokens, &mut position);
-+    value && position == tokens.len()
++    let value = parse_or(&tokens, &mut position, 0);
++    value == Some(true) && position == tokens.len()
 +}
 +
-+fn parse_or(tokens: &[String], position: &mut usize) -> bool {
-+    let mut value = parse_and(tokens, position);
++// The parsers return `None` when the expression nests too deeply.
++fn parse_or(tokens: &[String], position: &mut usize, depth: usize) -> Option<bool> {
++    let mut value = parse_and(tokens, position, depth)?;
 +    while tokens.get(*position).map(String::as_str) == Some("||") {
 +        *position += 1;
-+        let right = parse_and(tokens, position);
++        let right = parse_and(tokens, position, depth)?;
 +        value = value || right;
 +    }
-+    value
++    Some(value)
 +}
 +
-+fn parse_and(tokens: &[String], position: &mut usize) -> bool {
-+    let mut value = parse_unary(tokens, position);
++fn parse_and(tokens: &[String], position: &mut usize, depth: usize) -> Option<bool> {
++    let mut value = parse_unary(tokens, position, depth)?;
 +    while tokens.get(*position).map(String::as_str) == Some("&&") {
 +        *position += 1;
-+        let right = parse_unary(tokens, position);
++        let right = parse_unary(tokens, position, depth)?;
 +        value = value && right;
 +    }
-+    value
++    Some(value)
 +}
 +
-+fn parse_unary(tokens: &[String], position: &mut usize) -> bool {
++fn parse_unary(tokens: &[String], position: &mut usize, depth: usize) -> Option<bool> {
++    if depth > MAX_CONDITION_DEPTH {
++        return None;
++    }
 +    match tokens.get(*position).map(String::as_str) {
 +        Some("!") => {
 +            *position += 1;
-+            !parse_unary(tokens, position)
++            Some(!parse_unary(tokens, position, depth + 1)?)
 +        }
 +        Some("(") => {
 +            *position += 1;
-+            let value = parse_or(tokens, position);
++            let value = parse_or(tokens, position, depth + 1)?;
 +            if tokens.get(*position).map(String::as_str) == Some(")") {
 +                *position += 1;
 +            }
-+            value
++            Some(value)
 +        }
 +        Some(token) => {
 +            *position += 1;
-+            TRUE_TOKENS.contains(&token)
++            Some(TRUE_TOKENS.contains(&token))
 +        }
-+        None => false,
++        None => Some(false),
 +    }
 +}
 +
@@ -7651,6 +7692,78 @@ new file mode 100644
 +        assert!(evaluate_condition("env_mobile && !cap_html_filtering"));
 +        assert!(evaluate_condition("(env_firefox || env_chromium) && ext_ublock"));
 +        assert!(!evaluate_condition("adguard"));
++    }
++
++    #[test]
++    fn conditions_nested_too_deeply_are_false() {
++        let negated = |n: usize| format!("{}env_chromium", "!".repeat(n));
++        let parenthesized = |n: usize| format!("{}env_chromium{}", "(".repeat(n), ")".repeat(n));
++        assert!(evaluate_condition(&negated(MAX_CONDITION_DEPTH)));
++        assert!(!evaluate_condition(&negated(MAX_CONDITION_DEPTH + 2)));
++        assert!(!evaluate_condition(&negated(100_000)));
++        assert!(evaluate_condition(&parenthesized(MAX_CONDITION_DEPTH)));
++        assert!(!evaluate_condition(&parenthesized(MAX_CONDITION_DEPTH + 1)));
++        assert!(!evaluate_condition(&parenthesized(100_000)));
++        let text = format!("a\n!#if {}\nb\n!#endif\n", negated(100_000));
++        assert_eq!(preprocess_filter_list(&text), "a\n");
++    }
++
++    #[test]
++    fn deserialize_rejects_impossible_selector_count() {
++        let mut builder = new_engine_set_builder();
++        builder.add_filter_list("##.ad\n", 0, "");
++        let mut data = build_engine_set(builder, "[]").serialize();
++        assert!(deserialize_engine_set(&data, "[]").is_valid());
++        // The count chunk is followed by one chunk for `.ad` (4 + 3 bytes).
++        let count_at = data.len() - 7 - 4;
++        assert_eq!(data[count_at..count_at + 4], 1u32.to_le_bytes());
++        data[count_at..count_at + 4].copy_from_slice(&u32::MAX.to_le_bytes());
++        assert!(!deserialize_engine_set(&data, "[]").is_valid());
++        data[count_at..count_at + 4].copy_from_slice(&2u32.to_le_bytes());
++        assert!(!deserialize_engine_set(&data, "[]").is_valid());
++    }
++
++    #[test]
++    fn split_exceptions_keep_badfilter_and_document_popup() {
++        struct LastTwoLabels;
++        impl adblock::url_parser::ResolvesDomain for LastTwoLabels {
++            fn get_host_domain(&self, host: &str) -> (usize, usize) {
++                let mut dots = host.rmatch_indices('.').map(|(i, _)| i);
++                dots.next();
++                (dots.next().map_or(0, |i| i + 1), host.len())
++            }
++        }
++        let _ = adblock::url_parser::set_domain_resolver(Box::new(LastTwoLabels));
++        let mut builder = new_engine_set_builder();
++        builder.add_filter_list(
++            "@@||off.example^$document\n@@||off.example^$document,badfilter\n\
++             @@||both.example^$document,popup\n",
++            0,
++            "",
++        );
++        assert_eq!(
++            builder.document,
++            vec![
++                "||off.example^$document".to_string(),
++                "||off.example^$badfilter,document".to_string(),
++                "||both.example^$document".to_string(),
++            ]
++        );
++        assert_eq!(builder.popup, vec!["@@||both.example^$document".to_string()]);
++        let engines = build_engine_set(builder, "[]");
++        let document = |host: &str| {
++            engines
++                .match_special_rules(
++                    SpecialRules::Document,
++                    &format!("https://{host}/"),
++                    host,
++                    host,
++                    false,
++                )
++                .blocking_rule
++        };
++        assert!(!document("off.example"));
++        assert!(document("both.example"));
 +    }
 +
 +    #[test]

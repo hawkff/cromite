@@ -13,12 +13,12 @@ which list a rule came from.
 License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 
 ---
- .../browser/adblock_internals_page_handler.cc | 25 +++++++++++-----
- .../core/subscription/adblock_rust_engine.cc  |  5 ++--
- .../core/subscription/adblock_rust_engine.h   |  7 +++++
- ...filtering_configuration_maintainer_impl.cc | 30 ++++++++++++++++---
- .../adblock/rust/engine_set/engine_set.rs     | 27 +++++++++++++++--
- 5 files changed, 78 insertions(+), 16 deletions(-)
+ .../browser/adblock_internals_page_handler.cc | 26 ++++++++++----
+ .../core/subscription/adblock_rust_engine.cc  |  5 +--
+ .../core/subscription/adblock_rust_engine.h   |  7 ++++
+ ...filtering_configuration_maintainer_impl.cc | 35 ++++++++++++++++---
+ .../adblock/rust/engine_set/engine_set.rs     | 27 ++++++++++++--
+ 5 files changed, 83 insertions(+), 17 deletions(-)
 
 diff --git a/components/adblock/content/browser/adblock_internals_page_handler.cc b/components/adblock/content/browser/adblock_internals_page_handler.cc
 --- a/components/adblock/content/browser/adblock_internals_page_handler.cc
@@ -39,7 +39,7 @@ diff --git a/components/adblock/content/browser/adblock_internals_page_handler.c
    for (auto* config : service->GetInstalledFilteringConfigurations()) {
      content += DebugLine("Configuration", config->GetName(), 0);
      content += DebugLine("Enabled", (config->IsEnabled() ? "Yes" : "No"), 1);
-@@ -109,14 +111,23 @@ void AdblockInternalsPageHandler::GetDebugInfo(GetDebugInfoCallback callback) {
+@@ -109,14 +111,24 @@ void AdblockInternalsPageHandler::GetDebugInfo(GetDebugInfoCallback callback) {
        content += DebugLine("Version", it->GetCurrentVersion(), 3);
        content += DebugLine(
            "Last update", FormatInstallationTime(it->GetInstallationTime()), 3);
@@ -60,9 +60,10 @@ diff --git a/components/adblock/content/browser/adblock_internals_page_handler.c
 +        continue;
 +      }
 +      content += DebugLine("Engine", "", 1);
++      // The lines point into `debug_info`, which must outlive them.
++      const std::string debug_info = collection->GetDebugInfo();
 +      for (const std::string_view line :
-+           base::SplitStringPiece(collection->GetDebugInfo(), "\n",
-+                                  base::KEEP_WHITESPACE,
++           base::SplitStringPiece(debug_info, "\n", base::KEEP_WHITESPACE,
 +                                  base::SPLIT_WANT_NONEMPTY)) {
 +        content += DebugLine("", std::string(line), 2);
 +      }
@@ -73,17 +74,17 @@ diff --git a/components/adblock/content/browser/adblock_internals_page_handler.c
 diff --git a/components/adblock/core/subscription/adblock_rust_engine.cc b/components/adblock/core/subscription/adblock_rust_engine.cc
 --- a/components/adblock/core/subscription/adblock_rust_engine.cc
 +++ b/components/adblock/core/subscription/adblock_rust_engine.cc
-@@ -66,7 +66,8 @@ scoped_refptr<AdblockRustEngine> AdblockRustEngine::Build(
-   rust::Box<adblock_rust::EngineSetBuilder> builder =
-       adblock_rust::new_engine_set_builder();
-   for (const FilterList& list : lists) {
+@@ -69,7 +69,8 @@ scoped_refptr<AdblockRustEngine> AdblockRustEngine::Build(
+   for (size_t i = 0; i < lists.size(); ++i) {
+     before_step(i);
+     const FilterList& list = lists[i];
 -    builder->add_filter_list(ToStr(list.text), list.scriptlet_permissions);
 +    builder->add_filter_list(ToStr(list.text), list.scriptlet_permissions,
 +                             ToStr(list.fallback_title));
    }
+   before_step(lists.size());
    return base::WrapRefCounted(new AdblockRustEngine(
-       adblock_rust::build_engine_set(std::move(builder),
-@@ -147,7 +148,7 @@ adblock_rust::CosmeticResources AdblockRustEngine::GetCosmeticResources(
+@@ -151,7 +152,7 @@ adblock_rust::CosmeticResources AdblockRustEngine::GetCosmeticResources(
  
  std::string AdblockRustEngine::GetDebugInfo() const {
    base::AutoLock lock(lock_);
@@ -103,7 +104,7 @@ diff --git a/components/adblock/core/subscription/adblock_rust_engine.h b/compon
  #include <vector>
  
  #include "base/containers/span.h"
-@@ -29,6 +30,8 @@ class AdblockRustEngine : public base::RefCountedThreadSafe<AdblockRustEngine> {
+@@ -30,6 +31,8 @@ class AdblockRustEngine : public base::RefCountedThreadSafe<AdblockRustEngine> {
      // adblock-rust permission bits that let the list's rules run the
      // scriptlets which require them.
      uint8_t scriptlet_permissions = 0;
@@ -112,7 +113,7 @@ diff --git a/components/adblock/core/subscription/adblock_rust_engine.h b/compon
    };
  
    // Builds the engines. Takes tens to hundreds of milliseconds: call it on a
-@@ -61,6 +64,9 @@ class AdblockRustEngine : public base::RefCountedThreadSafe<AdblockRustEngine> {
+@@ -65,6 +68,9 @@ class AdblockRustEngine : public base::RefCountedThreadSafe<AdblockRustEngine> {
        const GURL& frame_url,
        bool include_generic) const;
    std::string GetDebugInfo() const;
@@ -122,7 +123,7 @@ diff --git a/components/adblock/core/subscription/adblock_rust_engine.h b/compon
  
   private:
    friend class base::RefCountedThreadSafe<AdblockRustEngine>;
-@@ -69,6 +75,7 @@ class AdblockRustEngine : public base::RefCountedThreadSafe<AdblockRustEngine> {
+@@ -73,6 +79,7 @@ class AdblockRustEngine : public base::RefCountedThreadSafe<AdblockRustEngine> {
  
    mutable base::Lock lock_;
    rust::Box<adblock_rust::EngineSet> engine_set_ GUARDED_BY(lock_);
@@ -141,9 +142,9 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
  #include "base/trace_event/common/trace_event_common.h"
  #include "base/trace_event/trace_event.h"
  #include "components/adblock/core/common/adblock_constants.h"
-@@ -136,10 +137,16 @@ scoped_refptr<AdblockRustEngine> LoadOrBuildEngine(
+@@ -160,10 +161,16 @@ scoped_refptr<AdblockRustEngine> LoadOrBuildEngine(
    std::string cache;
-   if (base::ReadFileToString(cache_path, &cache) &&
+   if (persistent && base::ReadFileToString(cache_path, &cache) &&
        base::StartsWith(cache, key + "\n")) {
 +    const base::ElapsedTimer timer;
      scoped_refptr<AdblockRustEngine> engine = AdblockRustEngine::Deserialize(
@@ -158,7 +159,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
        return engine;
      }
    }
-@@ -148,10 +155,16 @@ scoped_refptr<AdblockRustEngine> LoadOrBuildEngine(
+@@ -172,10 +179,16 @@ scoped_refptr<AdblockRustEngine> LoadOrBuildEngine(
    std::vector<AdblockRustEngine::FilterList> lists;
    lists.reserve(subscriptions.size());
    const InstalledSubscription* newest = nullptr;
@@ -178,30 +179,39 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
      if (!newest || subscription->GetInstallationTime() >
                         newest->GetInstallationTime()) {
        newest = subscription.get();
-@@ -160,17 +173,26 @@ scoped_refptr<AdblockRustEngine> LoadOrBuildEngine(
-   if (newest) {
-     base::WriteFile(building_marker, ListIdentity(*newest));
-   }
+@@ -188,22 +201,34 @@ scoped_refptr<AdblockRustEngine> LoadOrBuildEngine(
+       base::WriteFile(building_marker, ListIdentity(*list));
+     }
+   };
 +  const base::ElapsedTimer timer;
    scoped_refptr<AdblockRustEngine> engine =
-       AdblockRustEngine::Build(lists, scriptlet_resources_json);
+       AdblockRustEngine::Build(lists, scriptlet_resources_json, mark_building);
 +  const base::TimeDelta build_time = timer.Elapsed();
-   base::DeleteFile(building_marker);
-   base::DeleteFile(suspect_marker);
+   if (persistent) {
+     base::DeleteFile(building_marker);
+     base::DeleteFile(suspect_marker);
+   }
  
-   std::vector<uint8_t> serialized = engine->Serialize();
-   std::string data = key + "\n";
-   data.append(serialized.begin(), serialized.end());
--  if (!base::ImportantFileWriter::WriteFileAtomically(cache_path, data)) {
-+  const bool stored =
-+      base::ImportantFileWriter::WriteFileAtomically(cache_path, data);
-+  if (!stored) {
-     LOG(WARNING) << "[eyeo] Could not store the ad blocking engine";
+   // The last engine without temporary filters stays on disk.
++  std::string data;
++  bool stored = false;
+   if (persistent) {
+     std::vector<uint8_t> serialized = engine->Serialize();
+-    std::string data = key + "\n";
++    data = key + "\n";
+     data.append(serialized.begin(), serialized.end());
+-    if (!base::ImportantFileWriter::WriteFileAtomically(cache_path, data)) {
++    stored = base::ImportantFileWriter::WriteFileAtomically(cache_path, data);
++    if (!stored) {
+       LOG(WARNING) << "[eyeo] Could not store the ad blocking engine";
+     }
    }
 +  engine->SetLoadInfo(
 +      "Built in " + base::NumberToString(build_time.InMilliseconds()) +
 +      " ms\nEngine file: " +
-+      (stored ? base::NumberToString(data.size()) + " bytes" : "not written") +
++      (stored ? base::NumberToString(data.size()) + " bytes"
++              : persistent ? "not written"
++                           : "not written (temporary filters)") +
 +      "\n");
    return engine;
  }
@@ -226,7 +236,7 @@ diff --git a/components/adblock/rust/engine_set/engine_set.rs b/components/adblo
          /// Builds the engines. `resources_json` is the scriptlet and redirect
          /// resource list.
          fn build_engine_set(builder: Box<EngineSetBuilder>, resources_json: &str)
-@@ -222,7 +228,7 @@ fn generic_hide_selector(line: &str) -> Option<String> {
+@@ -224,7 +230,7 @@ fn generic_hide_selector(line: &str) -> Option<String> {
  }
  
  impl EngineSetBuilder {
@@ -235,7 +245,7 @@ diff --git a/components/adblock/rust/engine_set/engine_set.rs b/components/adblo
          let text = preprocess_filter_list(text);
          let mut main_text = String::with_capacity(text.len());
          // adblock-rust counts every line it does not parse as an error, so
-@@ -252,6 +258,9 @@ impl EngineSetBuilder {
+@@ -254,6 +260,9 @@ impl EngineSetBuilder {
                  main_text.push('\n');
              }
          }
@@ -245,7 +255,7 @@ diff --git a/components/adblock/rust/engine_set/engine_set.rs b/components/adblo
          self.main.add_filter_list(
              main_text,
              ParseOptions { permissions: PermissionMask::from_bits(permission_mask), ..Default::default() },
-@@ -666,6 +675,7 @@ mod tests {
+@@ -752,6 +761,7 @@ mod tests {
          builder.add_filter_list(
              "||ads.example^$popup\n@@||good.example^$document\n@@||safe.example^$elemhide\n##.ad\nexample.com##.local\n",
              0,
@@ -253,7 +263,7 @@ diff --git a/components/adblock/rust/engine_set/engine_set.rs b/components/adblo
          );
          assert_eq!(builder.popup, vec!["||ads.example^$document".to_string()]);
          assert_eq!(builder.document, vec!["||good.example^$document".to_string()]);
-@@ -673,4 +683,15 @@ mod tests {
+@@ -759,4 +769,15 @@ mod tests {
          assert!(builder.generic_selectors.contains(".ad"));
          assert!(!builder.generic_selectors.contains(".local"));
      }

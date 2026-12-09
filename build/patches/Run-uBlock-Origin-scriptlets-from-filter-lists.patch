@@ -17,14 +17,14 @@ addresses uBlock Origin itself uses, are given.
 License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 
 ---
- .../content/browser/element_hider_impl.cc     |  25 +-
+ .../content/browser/element_hider_impl.cc     |  27 +-
  .../factories/subscription_service_factory.cc |   6 +-
  .../core/resources/adblock_resources.grd      |   1 +
  .../core/resources/ublock_origin/LICENSE      | 674 ++++++++++++++++++
  .../resources/ublock_origin/README.chromium   |  22 +
  .../ublock_origin/generate_resources.mjs      |  91 +++
  .../resources/ublock_origin/resources.json    |   1 +
- 7 files changed, 809 insertions(+), 11 deletions(-)
+ 7 files changed, 811 insertions(+), 11 deletions(-)
  create mode 100644 components/adblock/core/resources/ublock_origin/LICENSE
  create mode 100644 components/adblock/core/resources/ublock_origin/README.chromium
  create mode 100644 components/adblock/core/resources/ublock_origin/generate_resources.mjs
@@ -65,16 +65,18 @@ diff --git a/components/adblock/content/browser/element_hider_impl.cc b/componen
    if (!hide_selectors.empty()) {
      DVLOG(2) << "[eyeo] Got EH " << hide_selectors.size()
               << " hide selectors for url " << url;
-@@ -167,12 +168,16 @@ void InsertUserCSSAndApplyElemHidingEmuJS(
+@@ -167,12 +168,18 @@ void InsertUserCSSAndApplyElemHidingEmuJS(
    }
  
    if (!input.snippet_js.empty()) {
 +    // uBlock Origin's scriptlets read `scriptletGlobals`, which its own
-+    // wrapper defines. The function scope also keeps the scriptlets and their
-+    // helpers out of the page's globals.
++    // wrapper defines; without a prototype, its reads never reach the page's
++    // Object.prototype. The function scope also keeps the scriptlets and
++    // their helpers out of the page's globals.
      frame_host->ExecuteJavaScriptForTests(
 -        base::UTF8ToUTF16(input.snippet_js),
-+        base::UTF8ToUTF16("(function() {\nconst scriptletGlobals = {};\n" +
++        base::UTF8ToUTF16("(function() {\n"
++                          "const scriptletGlobals = {__proto__: null};\n" +
 +                          input.snippet_js + "\n})();"),
          content::RenderFrameHost::JavaScriptResultCallback(),
          content::ISOLATED_WORLD_ID_GLOBAL);

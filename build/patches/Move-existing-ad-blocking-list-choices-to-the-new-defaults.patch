@@ -16,12 +16,12 @@ custom filter lists are kept as they are.
 License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 
 ---
- .../factories/subscription_service_factory.cc | 55 ++++++++++++++++++-
+ .../factories/subscription_service_factory.cc | 57 ++++++++++++++++++-
  .../adblock/core/common/adblock_prefs.cc      |  3 +
  .../adblock/core/common/adblock_prefs.h       |  2 +
  .../core/subscription/subscription_config.cc  |  6 ++
  .../core/subscription/subscription_config.h   |  3 +
- 5 files changed, 67 insertions(+), 2 deletions(-)
+ 5 files changed, 68 insertions(+), 3 deletions(-)
 
 diff --git a/components/adblock/content/browser/factories/subscription_service_factory.cc b/components/adblock/content/browser/factories/subscription_service_factory.cc
 --- a/components/adblock/content/browser/factories/subscription_service_factory.cc
@@ -54,7 +54,7 @@ diff --git a/components/adblock/content/browser/factories/subscription_service_f
 +  prefs->SetBoolean(common::prefs::kAdblockRustListsMigrated, true);
 +
 +  std::string_view language = language::ExtractBaseLanguage(locale);
-+  if (language.size() != 2u) {
++  if (language.empty()) {
 +    language = "en";
 +  }
 +  std::vector<GURL> lists = configuration->GetFilterLists();
@@ -89,8 +89,12 @@ diff --git a/components/adblock/content/browser/factories/subscription_service_f
  void CheckAndRunFirstRunLogic(
      std::string_view locale,
      PrefService* prefs,
-@@ -222,8 +269,10 @@ void CheckAndRunFirstRunLogic(
-     if (language.size() != 2u) {
+@@ -219,11 +266,13 @@ void CheckAndRunFirstRunLogic(
+         std::make_unique<PersistentFilteringConfiguration>(
+             prefs, kAdblockFilteringConfigurationName);
+     std::string_view language = language::ExtractBaseLanguage(locale);
+-    if (language.size() != 2u) {
++    if (language.empty()) {
        language = "en";
      }
 +    // A new profile starts with the adblock-rust lists.

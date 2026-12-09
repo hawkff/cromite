@@ -198,7 +198,7 @@ diff --git a/components/adblock/android/java/src/org/chromium/components/adblock
 diff --git a/components/adblock/content/browser/element_hider_impl.cc b/components/adblock/content/browser/element_hider_impl.cc
 --- a/components/adblock/content/browser/element_hider_impl.cc
 +++ b/components/adblock/content/browser/element_hider_impl.cc
-@@ -121,7 +121,8 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
+@@ -129,7 +129,8 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
      const SubscriptionService::Snapshot subscription_collections,
      const GURL url,
      const std::vector<GURL> frame_hierarchy,
@@ -208,7 +208,7 @@ diff --git a/components/adblock/content/browser/element_hider_impl.cc b/componen
    TRACE_EVENT1("eyeo", "PrepareElemhideEmulationData", "url", url.spec());
  
    std::vector<std::string> hide_selectors;
-@@ -135,7 +136,9 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
+@@ -143,7 +144,9 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
      SubscriptionCollection::CosmeticResources resources =
          collection->GetCosmeticResources(url, frame_hierarchy);
      // Scriptlets run unless the whole document is allowed, as snippets did.
@@ -219,7 +219,7 @@ diff --git a/components/adblock/content/browser/element_hider_impl.cc b/componen
      if (collection->FindBySpecialFilter(SpecialFilterType::Elemhide, url,
                                          frame_hierarchy, sitekey)) {
        continue;
-@@ -235,7 +238,8 @@ void ElementHiderImpl::ApplyElementHidingEmulationOnPage(
+@@ -245,7 +248,8 @@ void ElementHiderImpl::ApplyElementHidingEmulationOnPage(
        base::BindOnce(&PrepareElemhideEmulationData,
                       subscription_service_->GetCurrentSnapshot(),
                       std::move(url), std::move(frame_hierarchy),

@@ -923,7 +923,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
  // Lists of one update round usually arrive within seconds of each other.
  constexpr base::TimeDelta kEngineRebuildDelay = base::Seconds(10);
  
-@@ -475,19 +474,6 @@ void FilteringConfigurationMaintainerImpl::RunUpdateCheck() {
+@@ -512,19 +511,6 @@ void FilteringConfigurationMaintainerImpl::RunUpdateCheck() {
      }
    }
  
@@ -943,7 +943,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
  }
  
  void FilteringConfigurationMaintainerImpl::DownloadAndInstallSubscription(
-@@ -575,16 +561,6 @@ void FilteringConfigurationMaintainerImpl::SubscriptionAddedToStorage(
+@@ -612,16 +598,6 @@ void FilteringConfigurationMaintainerImpl::SubscriptionAddedToStorage(
    subscription_updated_callback_.Run(subscription->GetSourceUrl());
  }
  
@@ -960,7 +960,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
  void FilteringConfigurationMaintainerImpl::UninstallSubscription(
      const GURL& subscription_url) {
    LOG(INFO) << "[eyeo] Removing subscription " << subscription_url;
-@@ -593,12 +569,7 @@ void FilteringConfigurationMaintainerImpl::UninstallSubscription(
+@@ -630,12 +606,7 @@ void FilteringConfigurationMaintainerImpl::UninstallSubscription(
              << subscription_url;
      return;
    }
