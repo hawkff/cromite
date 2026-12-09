@@ -59,7 +59,7 @@ diff --git a/components/adblock/core/subscription/BUILD.gn b/components/adblock/
 diff --git a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
 --- a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
 +++ b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
-@@ -259,8 +259,6 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
+@@ -263,8 +263,6 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
      std::unique_ptr<SubscriptionPersistentStorage> storage,
      std::unique_ptr<SubscriptionDownloader> downloader,
      std::unique_ptr<RecommendedSubscriptionInstaller> recommended_installer,
@@ -68,7 +68,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
      std::unique_ptr<TaskScheduler> subscription_updater,
      ConversionExecutors* conversion_executor,
      SubscriptionPersistentMetadata* persistent_metadata,
-@@ -271,8 +269,6 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
+@@ -275,8 +273,6 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
        storage_(std::move(storage)),
        downloader_(std::move(downloader)),
        recommended_installer_(std::move(recommended_installer)),
@@ -77,7 +77,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
        subscription_updater_(std::move(subscription_updater)),
        conversion_executor_(conversion_executor),
        persistent_metadata_(persistent_metadata),
-@@ -301,10 +297,6 @@ FilteringConfigurationMaintainerImpl::GetCurrentSubscriptions() const {
+@@ -305,10 +301,6 @@ FilteringConfigurationMaintainerImpl::GetCurrentSubscriptions() const {
    // Result will contain the currently installed subscriptions:
    std::vector<scoped_refptr<Subscription>> result;
    std::ranges::copy(current_state_, std::back_inserter(result));
@@ -88,7 +88,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    // Also, dummy subscriptions that represent ongoing installations (unless
    // already present, in which case they'd represent updates).
    std::ranges::copy_if(
-@@ -553,7 +545,6 @@ void FilteringConfigurationMaintainerImpl::DownloadAndInstallSubscription(
+@@ -557,7 +549,6 @@ void FilteringConfigurationMaintainerImpl::DownloadAndInstallSubscription(
    auto ongoing_installation =
        base::MakeRefCounted<OngoingInstallation>(subscription_url);
    ongoing_installations_.insert(ongoing_installation);
@@ -96,7 +96,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
  
    downloader_->StartDownload(
        subscription_url, retry_policy,
-@@ -568,13 +559,11 @@ void FilteringConfigurationMaintainerImpl::OnSubscriptionDataAvailable(
+@@ -572,13 +563,11 @@ void FilteringConfigurationMaintainerImpl::OnSubscriptionDataAvailable(
    if (ongoing_installations_.find(ongoing_installation) ==
        ongoing_installations_.end()) {
      // Installation was canceled.
@@ -110,7 +110,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
      return;
    }
  
-@@ -596,7 +585,6 @@ void FilteringConfigurationMaintainerImpl::SubscriptionAddedToStorage(
+@@ -600,7 +589,6 @@ void FilteringConfigurationMaintainerImpl::SubscriptionAddedToStorage(
      if (subscription) {
        storage_->RemoveSubscription(subscription);
      }
@@ -118,7 +118,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
      return;
    }
    ongoing_installations_.erase(ongoing_installation);
-@@ -605,7 +593,6 @@ void FilteringConfigurationMaintainerImpl::SubscriptionAddedToStorage(
+@@ -609,7 +597,6 @@ void FilteringConfigurationMaintainerImpl::SubscriptionAddedToStorage(
      // There was an error adding subscription to storage.
      LOG(WARNING) << "[eyeo] Failed to add subscription, current number "
                   << "of subscriptions: " << current_state_.size();
@@ -126,7 +126,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
      return;
    }
    // Remove any subscription that already exists with the same URL
-@@ -620,7 +607,6 @@ void FilteringConfigurationMaintainerImpl::SubscriptionAddedToStorage(
+@@ -624,7 +611,6 @@ void FilteringConfigurationMaintainerImpl::SubscriptionAddedToStorage(
      VLOG(1) << "[eyeo] Added subscription " << subscription->GetSourceUrl()
              << ", current number of subscriptions: " << current_state_.size();
    }
@@ -134,7 +134,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    ScheduleEngineRebuild();
    // Notify "observer"
    subscription_updated_callback_.Run(subscription->GetSourceUrl());
-@@ -650,7 +636,6 @@ void FilteringConfigurationMaintainerImpl::UninstallSubscription(
+@@ -654,7 +640,6 @@ void FilteringConfigurationMaintainerImpl::UninstallSubscription(
      // installed, to allow continued HEAD-only pings for user counting purposes.
      persistent_metadata_->RemoveMetadata(subscription_url);
    }
@@ -142,7 +142,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    RebuildEngine();
    LOG(INFO) << "[eyeo] Removed subscription " << subscription_url;
  }
-@@ -728,9 +713,6 @@ void FilteringConfigurationMaintainerImpl::RebuildEngine() {
+@@ -732,9 +717,6 @@ void FilteringConfigurationMaintainerImpl::RebuildEngine() {
    if (custom_filters_) {
      subscriptions.push_back(custom_filters_);
    }
@@ -152,7 +152,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    base::ThreadPool::PostTaskAndReplyWithResult(
        FROM_HERE,
        {base::MayBlock(), base::TaskPriority::USER_VISIBLE,
-@@ -764,12 +746,6 @@ void FilteringConfigurationMaintainerImpl::OnEngineBuilt(
+@@ -768,12 +750,6 @@ void FilteringConfigurationMaintainerImpl::OnEngineBuilt(
    }
  }
  

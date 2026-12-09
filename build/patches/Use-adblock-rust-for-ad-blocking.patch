@@ -66,15 +66,15 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  .../core/converter/parser/snippet_filter.cc   |  62 --
  .../core/converter/parser/snippet_filter.h    |  48 --
  .../converter/parser/snippet_tokenizer.cc     | 103 ---
- .../core/converter/parser/snippet_tokenizer.h |  46 --
- .../core/converter/parser/url_filter.cc       | 230 ------
+ .../core/converter/parser/snippet_tokenizer.h |  46 -
+ .../core/converter/parser/url_filter.cc       | 230 -----
  .../core/converter/parser/url_filter.h        |  50 --
  .../converter/parser/url_filter_options.cc    | 265 ------
  .../converter/parser/url_filter_options.h     | 122 ---
  .../core/converter/serializer/BUILD.gn        |  35 -
  .../serializer/filter_keyword_extractor.cc    |  64 --
  .../serializer/filter_keyword_extractor.h     |  59 --
- .../serializer/flatbuffer_serializer.cc       | 588 --------------
+ .../serializer/flatbuffer_serializer.cc       | 588 -------------
  .../serializer/flatbuffer_serializer.h        | 161 ----
  .../core/converter/serializer/serializer.h    |  41 -
  components/adblock/core/resources/BUILD.gn    |  40 +-
@@ -92,7 +92,7 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  .../subscription/installed_subscription.h     |  89 +-
  .../installed_subscription_impl.cc            | 578 +------------
  .../installed_subscription_impl.h             |  97 +--
- .../core/subscription/pattern_matcher.cc      | 277 -------
+ .../core/subscription/pattern_matcher.cc      | 277 ------
  .../core/subscription/pattern_matcher.h       |  35 -
  .../core/subscription/regex_matcher.cc        | 162 ----
  .../adblock/core/subscription/regex_matcher.h |  75 --
@@ -105,8 +105,8 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  .../subscription/url_keyword_extractor.cc     |  66 --
  .../core/subscription/url_keyword_extractor.h |  59 --
  components/adblock/rust/engine_set/BUILD.gn   |  19 +
- .../adblock/rust/engine_set/engine_set.rs     | 762 ++++++++++++++++++
- 70 files changed, 1518 insertions(+), 4967 deletions(-)
+ .../adblock/rust/engine_set/engine_set.rs     | 789 ++++++++++++++++++
+ 70 files changed, 1545 insertions(+), 4967 deletions(-)
  delete mode 100644 components/adblock/core/converter/converter_main.cc
  delete mode 100644 components/adblock/core/converter/parser/content_filter.cc
  delete mode 100644 components/adblock/core/converter/parser/content_filter.h
@@ -7023,7 +7023,7 @@ diff --git a/components/adblock/rust/engine_set/engine_set.rs b/components/adblo
 new file mode 100644
 --- /dev/null
 +++ b/components/adblock/rust/engine_set/engine_set.rs
-@@ -0,0 +1,762 @@
+@@ -0,0 +1,789 @@
 +// SPDX-License-Identifier: GPL-2.0-or-later
 +
 +//! All filter lists of one filtering configuration as adblock-rust engines.
@@ -7139,7 +7139,7 @@ new file mode 100644
 +
 +use ffi::{CosmeticResources, RequestMatch, SpecialRules};
 +
-+const SERIALIZATION_MAGIC: &[u8; 5] = b"SRAB1";
++const SERIALIZATION_MAGIC: &[u8; 5] = b"SRAB2";
 +
 +pub struct EngineSetBuilder {
 +    main: FilterSet,
@@ -7171,10 +7171,12 @@ new file mode 100644
 +    })
 +}
 +
-+/// Options a split-out `$document` rule keeps from the original rule.
-+/// `badfilter` keeps a disabled exception disabled in the split-out engine.
-+const KEPT_OPTIONS: &[&str] = &[
-+    "domain", "from", "third-party", "3p", "first-party", "1p", "match-case", "badfilter",
++/// Options that select a split-out engine. A split-out `$document` rule keeps
++/// every other option of the original rule, so it is never broader than the
++/// original, and a `$badfilter` copy has the same options as the copy of the
++/// rule it disables.
++const MODE_OPTIONS: &[&str] = &[
++    "popup", "document", "doc", "generichide", "ghide", "elemhide", "ehide", "genericblock",
 +];
 +
 +/// Resource type options; a `$popup` rule with one of these also applies to
@@ -7213,7 +7215,7 @@ new file mode 100644
 +    let mut kept: Vec<&str> = options
 +        .iter()
 +        .copied()
-+        .filter(|option| KEPT_OPTIONS.iter().any(|kept| option_name(option).eq_ignore_ascii_case(kept)))
++        .filter(|option| !MODE_OPTIONS.iter().any(|mode| option_name(option).eq_ignore_ascii_case(mode)))
 +        .collect();
 +    kept.push("document");
 +    format!("{}${}", pattern, kept.join(","))
@@ -7711,7 +7713,7 @@ new file mode 100644
 +    #[test]
 +    fn deserialize_rejects_impossible_selector_count() {
 +        let mut builder = new_engine_set_builder();
-+        builder.add_filter_list("##.ad\n", 0, "");
++        builder.add_filter_list("##.ad\n", 0);
 +        let mut data = build_engine_set(builder, "[]").serialize();
 +        assert!(deserialize_engine_set(&data, "[]").is_valid());
 +        // The count chunk is followed by one chunk for `.ad` (4 + 3 bytes).
@@ -7723,8 +7725,9 @@ new file mode 100644
 +        assert!(!deserialize_engine_set(&data, "[]").is_valid());
 +    }
 +
-+    #[test]
-+    fn split_exceptions_keep_badfilter_and_document_popup() {
++    /// A builder for rules that need the domain of a host: adblock-rust
++    /// resolves it while it parses the rules and while it matches them.
++    fn builder_with_domain_resolver() -> Box<EngineSetBuilder> {
 +        struct LastTwoLabels;
 +        impl adblock::url_parser::ResolvesDomain for LastTwoLabels {
 +            fn get_host_domain(&self, host: &str) -> (usize, usize) {
@@ -7733,13 +7736,25 @@ new file mode 100644
 +                (dots.next().map_or(0, |i| i + 1), host.len())
 +            }
 +        }
++        // Set once per test process; later calls fail and are ignored.
 +        let _ = adblock::url_parser::set_domain_resolver(Box::new(LastTwoLabels));
-+        let mut builder = new_engine_set_builder();
++        new_engine_set_builder()
++    }
++
++    /// Whether the document engine has a rule for a top-level page on `host`.
++    fn document_rule_matches(engines: &EngineSet, host: &str) -> bool {
++        engines
++            .match_special_rules(SpecialRules::Document, &format!("https://{host}/"), host, host, false)
++            .blocking_rule
++    }
++
++    #[test]
++    fn split_exceptions_keep_badfilter_and_document_popup() {
++        let mut builder = builder_with_domain_resolver();
 +        builder.add_filter_list(
 +            "@@||off.example^$document\n@@||off.example^$document,badfilter\n\
 +             @@||both.example^$document,popup\n",
 +            0,
-+            "",
 +        );
 +        assert_eq!(
 +            builder.document,
@@ -7751,19 +7766,31 @@ new file mode 100644
 +        );
 +        assert_eq!(builder.popup, vec!["@@||both.example^$document".to_string()]);
 +        let engines = build_engine_set(builder, "[]");
-+        let document = |host: &str| {
-+            engines
-+                .match_special_rules(
-+                    SpecialRules::Document,
-+                    &format!("https://{host}/"),
-+                    host,
-+                    host,
-+                    false,
-+                )
-+                .blocking_rule
-+        };
-+        assert!(!document("off.example"));
-+        assert!(document("both.example"));
++        assert!(!document_rule_matches(&engines, "off.example"));
++        assert!(document_rule_matches(&engines, "both.example"));
++    }
++
++    #[test]
++    fn split_exceptions_keep_destination() {
++        let mut builder = builder_with_domain_resolver();
++        builder.add_filter_list("@@||example.test^$document,popup,to=shop.example.test\n", 0);
++        assert_eq!(builder.document, vec!["||example.test^$to=shop.example.test,document".to_string()]);
++        let engines = build_engine_set(builder, "[]");
++        assert!(document_rule_matches(&engines, "shop.example.test"));
++        assert!(!document_rule_matches(&engines, "news.example.test"));
++    }
++
++    #[test]
++    fn split_badfilter_disables_only_its_own_rule() {
++        let mut builder = builder_with_domain_resolver();
++        builder.add_filter_list(
++            "@@||x.test^$document\n@@||x.test^$document,script,badfilter\n\
++             @@||y.test^$document,script\n@@||y.test^$document,script,badfilter\n",
++            0,
++        );
++        let engines = build_engine_set(builder, "[]");
++        assert!(document_rule_matches(&engines, "x.test"));
++        assert!(!document_rule_matches(&engines, "y.test"));
 +    }
 +
 +    #[test]

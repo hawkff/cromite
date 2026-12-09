@@ -195,7 +195,7 @@ new file mode 100644
 +    return;
 +  }
 +  passPending = true;
-+  setTimeout(runPass, Math.max(0, lastPass + kMinInterval - Date.now()));
++  setTimeout(runPass, Math.max(0, lastPass + kMinInterval - performance.now()));
 +});
 +const observe = () => observer.observe(document, {
 +  attributes: true,
@@ -207,7 +207,7 @@ new file mode 100644
 +  passPending = false;
 +  observer.disconnect();
 +  applyFilters();
-+  lastPass = Date.now();
++  lastPass = performance.now();
 +  observe();
 +};
 +runPass();

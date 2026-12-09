@@ -2,12 +2,12 @@ From: hawkff <109485367+hawkff@users.noreply.github.com>
 Date: Wed, 9 Dec 2026 02:04:48 +0000
 Subject: Remove the recommended filter list installer
 
-The installer fetched recommendations.json from the project host every
-day when a hidden switch was on, added the lists it named and removed
-them again when they left the file. The installer, the file's parser
-and address, the switch with its preferences, and the auto-installed
-state of a list are removed. A list that was auto-installed before is
-kept as an ordinary selected list.
+The recommended filter list installer was already disabled in this
+browser: its update check returned before it read the hidden switch, so
+it never fetched recommendations.json. Its code is removed: the
+installer, the file's parser and address, the switch with its
+preferences, and the auto-installed state of a list. A list that was
+auto-installed before is kept as an ordinary selected list.
 
 License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 
@@ -457,7 +457,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
 diff --git a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
 --- a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
 +++ b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
-@@ -257,7 +257,6 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
+@@ -261,7 +261,6 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
      FilteringConfiguration* configuration,
      std::unique_ptr<SubscriptionPersistentStorage> storage,
      std::unique_ptr<SubscriptionDownloader> downloader,
@@ -465,7 +465,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
      std::unique_ptr<TaskScheduler> subscription_updater,
      ConversionExecutors* conversion_executor,
      SubscriptionPersistentMetadata* persistent_metadata,
-@@ -267,7 +266,6 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
+@@ -271,7 +270,6 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
      : configuration_(std::move(configuration)),
        storage_(std::move(storage)),
        downloader_(std::move(downloader)),
@@ -473,7 +473,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
        subscription_updater_(std::move(subscription_updater)),
        conversion_executor_(conversion_executor),
        persistent_metadata_(persistent_metadata),
-@@ -307,10 +305,6 @@ FilteringConfigurationMaintainerImpl::GetCurrentSubscriptions() const {
+@@ -311,10 +309,6 @@ FilteringConfigurationMaintainerImpl::GetCurrentSubscriptions() const {
    return result;
  }
  
@@ -484,7 +484,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
  void FilteringConfigurationMaintainerImpl::OnFilterListsChanged(
      FilteringConfiguration* config) {
    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-@@ -487,12 +481,6 @@ void FilteringConfigurationMaintainerImpl::RunUpdateCheck() {
+@@ -491,12 +485,6 @@ void FilteringConfigurationMaintainerImpl::RunUpdateCheck() {
    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
    LOG(INFO) << "[eyeo] Running update check";
  

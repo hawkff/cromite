@@ -17,8 +17,8 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  .../core/subscription/adblock_rust_engine.cc  |  5 +--
  .../core/subscription/adblock_rust_engine.h   |  7 ++++
  ...filtering_configuration_maintainer_impl.cc | 35 ++++++++++++++++---
- .../adblock/rust/engine_set/engine_set.rs     | 27 ++++++++++++--
- 5 files changed, 83 insertions(+), 17 deletions(-)
+ .../adblock/rust/engine_set/engine_set.rs     | 33 ++++++++++++++---
+ 5 files changed, 87 insertions(+), 19 deletions(-)
 
 diff --git a/components/adblock/content/browser/adblock_internals_page_handler.cc b/components/adblock/content/browser/adblock_internals_page_handler.cc
 --- a/components/adblock/content/browser/adblock_internals_page_handler.cc
@@ -142,7 +142,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
  #include "base/trace_event/common/trace_event_common.h"
  #include "base/trace_event/trace_event.h"
  #include "components/adblock/core/common/adblock_constants.h"
-@@ -160,10 +161,16 @@ scoped_refptr<AdblockRustEngine> LoadOrBuildEngine(
+@@ -164,10 +165,16 @@ scoped_refptr<AdblockRustEngine> LoadOrBuildEngine(
    std::string cache;
    if (persistent && base::ReadFileToString(cache_path, &cache) &&
        base::StartsWith(cache, key + "\n")) {
@@ -159,7 +159,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
        return engine;
      }
    }
-@@ -172,10 +179,16 @@ scoped_refptr<AdblockRustEngine> LoadOrBuildEngine(
+@@ -176,10 +183,16 @@ scoped_refptr<AdblockRustEngine> LoadOrBuildEngine(
    std::vector<AdblockRustEngine::FilterList> lists;
    lists.reserve(subscriptions.size());
    const InstalledSubscription* newest = nullptr;
@@ -179,7 +179,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
      if (!newest || subscription->GetInstallationTime() >
                         newest->GetInstallationTime()) {
        newest = subscription.get();
-@@ -188,22 +201,34 @@ scoped_refptr<AdblockRustEngine> LoadOrBuildEngine(
+@@ -192,22 +205,34 @@ scoped_refptr<AdblockRustEngine> LoadOrBuildEngine(
        base::WriteFile(building_marker, ListIdentity(*list));
      }
    };
@@ -236,7 +236,7 @@ diff --git a/components/adblock/rust/engine_set/engine_set.rs b/components/adblo
          /// Builds the engines. `resources_json` is the scriptlet and redirect
          /// resource list.
          fn build_engine_set(builder: Box<EngineSetBuilder>, resources_json: &str)
-@@ -224,7 +230,7 @@ fn generic_hide_selector(line: &str) -> Option<String> {
+@@ -226,7 +232,7 @@ fn generic_hide_selector(line: &str) -> Option<String> {
  }
  
  impl EngineSetBuilder {
@@ -245,7 +245,7 @@ diff --git a/components/adblock/rust/engine_set/engine_set.rs b/components/adblo
          let text = preprocess_filter_list(text);
          let mut main_text = String::with_capacity(text.len());
          // adblock-rust counts every line it does not parse as an error, so
-@@ -254,6 +260,9 @@ impl EngineSetBuilder {
+@@ -256,6 +262,9 @@ impl EngineSetBuilder {
                  main_text.push('\n');
              }
          }
@@ -255,7 +255,41 @@ diff --git a/components/adblock/rust/engine_set/engine_set.rs b/components/adblo
          self.main.add_filter_list(
              main_text,
              ParseOptions { permissions: PermissionMask::from_bits(permission_mask), ..Default::default() },
-@@ -752,6 +761,7 @@ mod tests {
+@@ -687,7 +696,7 @@ mod tests {
+     #[test]
+     fn deserialize_rejects_impossible_selector_count() {
+         let mut builder = new_engine_set_builder();
+-        builder.add_filter_list("##.ad\n", 0);
++        builder.add_filter_list("##.ad\n", 0, "");
+         let mut data = build_engine_set(builder, "[]").serialize();
+         assert!(deserialize_engine_set(&data, "[]").is_valid());
+         // The count chunk is followed by one chunk for `.ad` (4 + 3 bytes).
+@@ -729,6 +738,7 @@ mod tests {
+             "@@||off.example^$document\n@@||off.example^$document,badfilter\n\
+              @@||both.example^$document,popup\n",
+             0,
++            "",
+         );
+         assert_eq!(
+             builder.document,
+@@ -747,7 +757,7 @@ mod tests {
+     #[test]
+     fn split_exceptions_keep_destination() {
+         let mut builder = builder_with_domain_resolver();
+-        builder.add_filter_list("@@||example.test^$document,popup,to=shop.example.test\n", 0);
++        builder.add_filter_list("@@||example.test^$document,popup,to=shop.example.test\n", 0, "");
+         assert_eq!(builder.document, vec!["||example.test^$to=shop.example.test,document".to_string()]);
+         let engines = build_engine_set(builder, "[]");
+         assert!(document_rule_matches(&engines, "shop.example.test"));
+@@ -761,6 +771,7 @@ mod tests {
+             "@@||x.test^$document\n@@||x.test^$document,script,badfilter\n\
+              @@||y.test^$document,script\n@@||y.test^$document,script,badfilter\n",
+             0,
++            "",
+         );
+         let engines = build_engine_set(builder, "[]");
+         assert!(document_rule_matches(&engines, "x.test"));
+@@ -779,6 +790,7 @@ mod tests {
          builder.add_filter_list(
              "||ads.example^$popup\n@@||good.example^$document\n@@||safe.example^$elemhide\n##.ad\nexample.com##.local\n",
              0,
@@ -263,7 +297,7 @@ diff --git a/components/adblock/rust/engine_set/engine_set.rs b/components/adblo
          );
          assert_eq!(builder.popup, vec!["||ads.example^$document".to_string()]);
          assert_eq!(builder.document, vec!["||good.example^$document".to_string()]);
-@@ -759,4 +769,15 @@ mod tests {
+@@ -786,4 +798,15 @@ mod tests {
          assert!(builder.generic_selectors.contains(".ad"));
          assert!(!builder.generic_selectors.contains(".local"));
      }

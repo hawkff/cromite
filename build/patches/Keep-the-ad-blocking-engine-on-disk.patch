@@ -28,10 +28,10 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  components/adblock/core/subscription/BUILD.gn |   2 +
  .../core/subscription/adblock_rust_engine.cc  |   8 +-
  .../core/subscription/adblock_rust_engine.h   |   8 +-
- ...filtering_configuration_maintainer_impl.cc | 176 +++++++++++++++++-
+ ...filtering_configuration_maintainer_impl.cc | 180 +++++++++++++++++-
  .../filtering_configuration_maintainer_impl.h |   8 +-
  .../subscription_persistent_storage_impl.cc   |   6 +-
- 7 files changed, 195 insertions(+), 17 deletions(-)
+ 7 files changed, 199 insertions(+), 17 deletions(-)
 
 diff --git a/components/adblock/content/browser/factories/subscription_service_factory.cc b/components/adblock/content/browser/factories/subscription_service_factory.cc
 --- a/components/adblock/content/browser/factories/subscription_service_factory.cc
@@ -137,7 +137,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
  
  // TODO(mpawlowski): Remove in DPD-1154. This class should not need to know
  // anything about particular subscriptions, it should be generic.
-@@ -41,18 +50,161 @@ std::string CreateDomainAllowlistingFilter(const std::string& domain) {
+@@ -41,18 +50,165 @@ std::string CreateDomainAllowlistingFilter(const std::string& domain) {
    return "@@||" + base::ToLowerASCII(domain) +
           "^$document,domain=" + base::ToLowerASCII(domain);
  }
@@ -214,6 +214,10 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
 +        suspect == unfinished) {
 +      std::string set_aside;
 +      base::ReadFileToString(set_aside_marker, &set_aside);
++      // Earlier builds wrote one identity without a newline.
++      if (!set_aside.empty() && !set_aside.ends_with('\n')) {
++        set_aside += '\n';
++      }
 +      base::WriteFile(set_aside_marker, set_aside + unfinished + "\n");
 +      base::DeleteFile(suspect_marker);
 +    } else {
@@ -303,7 +307,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
  }
  
  }  // namespace
-@@ -88,7 +240,8 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
+@@ -88,7 +244,8 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
      ConversionExecutors* conversion_executor,
      SubscriptionPersistentMetadata* persistent_metadata,
      SubscriptionUpdatedCallback subscription_updated_callback,
@@ -313,7 +317,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
      : configuration_(std::move(configuration)),
        storage_(std::move(storage)),
        downloader_(std::move(downloader)),
-@@ -99,7 +252,8 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
+@@ -99,7 +256,8 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
        conversion_executor_(conversion_executor),
        persistent_metadata_(persistent_metadata),
        subscription_updated_callback_(std::move(subscription_updated_callback)),
@@ -323,7 +327,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    DCHECK(configuration_->IsEnabled())
        << "Disabled configurations should not be maintained";
    configuration_->AddObserver(this);
-@@ -518,6 +672,7 @@ void FilteringConfigurationMaintainerImpl::SetCustomFilters() {
+@@ -518,6 +676,7 @@ void FilteringConfigurationMaintainerImpl::SetCustomFilters() {
    custom_filters_ = filters.empty()
                         ? nullptr
                         : conversion_executor_->ConvertCustomFilters(filters);
@@ -331,7 +335,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
    // The first build after loading the lists includes the custom filters.
    if (engine_ || engine_build_in_progress_) {
      // Navigations wait for the engine with the new filters, so that a reload
-@@ -552,9 +707,12 @@ void FilteringConfigurationMaintainerImpl::RebuildEngine() {
+@@ -552,9 +711,12 @@ void FilteringConfigurationMaintainerImpl::RebuildEngine() {
        preloaded_subscription_provider_->GetCurrentPreloadedSubscriptions(),
        std::back_inserter(subscriptions));
    base::ThreadPool::PostTaskAndReplyWithResult(
