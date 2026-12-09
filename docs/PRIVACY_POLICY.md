@@ -12,7 +12,7 @@ By default, some subscriptions are automatically selected. Cromite downloads eac
 -	Download of the fonts pack for fingerprinting protection (enabled by default)
 <br>Cromite downloads the fonts pack once per installation from https://hawkff.github.io/cromite/components/.
 
-GitHub answers all of these requests, so GitHub receives the requesting IP address and the request headers, including the user agent. The project gets no access logs. See the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+Each server that answers one of these requests, GitHub for the project site and the list publishers for the filter lists, receives the requesting IP address and the request headers, including the user agent. The project gets no access logs. See the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 Please note that all browsing data are recorded on disk and that access protection to such data is delegated to the operating system. In windows, only the cookie value information is encrypted by default through the api provided by Windows. Exactly like chromium, all other information is recorded in unencrypted mode.
 
