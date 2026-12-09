@@ -16,10 +16,10 @@ frames with a $document or $elemhide exception.
 License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 
 ---
- .../content/browser/element_hider_impl.cc     | 38 ++++++-
+ .../content/browser/element_hider_impl.cc     | 38 +++++++-
  .../core/resources/adblock_resources.grd      |  2 +
- .../core/resources/procedural_actions.jst     | 98 +++++++++++++++++++
- 3 files changed, 137 insertions(+), 1 deletion(-)
+ .../core/resources/procedural_actions.jst     | 88 +++++++++++++++++++
+ 3 files changed, 127 insertions(+), 1 deletion(-)
  create mode 100644 components/adblock/core/resources/procedural_actions.jst
 
 diff --git a/components/adblock/content/browser/element_hider_impl.cc b/components/adblock/content/browser/element_hider_impl.cc
@@ -113,7 +113,7 @@ diff --git a/components/adblock/core/resources/procedural_actions.jst b/componen
 new file mode 100644
 --- /dev/null
 +++ b/components/adblock/core/resources/procedural_actions.jst
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,88 @@
 +// SPDX-License-Identifier: GPL-2.0-or-later
 +
 +// Applies adblock-rust's procedural and action rules to the frame, now and
@@ -159,23 +159,13 @@ new file mode 100644
 +  }
 +};
 +
++// Without initial nodes, applyCompiledSelector searches the whole document
++// and evaluates a leading css-selector or xpath operator once.
 +const applyFilters = () => {
 +  for (const { selector, action } of actionFilters) {
 +    try {
-+      let elements;
-+      let startOperator = 0;
-+      if (selector[0].type === 'css-selector') {
-+        elements = Array.from(document.querySelectorAll(selector[0].arg));
-+        startOperator = 1;
-+      } else {
-+        elements = Array.from(document.querySelectorAll('*'));
-+      }
-+      const matched = startOperator === selector.length
-+          ? elements
-+          : applyCompiledSelector(
-+                compileProceduralSelector(selector.slice(startOperator)),
-+                elements);
-+      matched.forEach((element) => performAction(element, action));
++      applyCompiledSelector(compileProceduralSelector(selector))
++          .forEach((element) => performAction(element, action));
 +    } catch (e) {
 +      console.error('Failed to apply filter ' + JSON.stringify(selector) +
 +                    ': ' + e.message);
