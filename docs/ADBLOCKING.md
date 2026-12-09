@@ -70,7 +70,8 @@ a second address:
 - the Online Malicious URL Blocklist: `curbengh.github.io`;
 - EasyList Cookie Notices: uBlock Origin's copy on `ublockorigin.github.io`;
 - EasyList, EasyPrivacy, 1Hosts Lite and most regional lists: a copy on
-  https://hawkff.github.io/cromite/filters/, served by GitHub Pages.
+  https://hawkff.github.io/cromite/filters/, served by GitHub Pages;
+- the HaGeZi lists: `cdn.jsdelivr.net`.
 
 The other lists have no second address. See the
 [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
