@@ -71,6 +71,7 @@ a second address from the same publisher or a mirror it names:
 - EasyList Cookie Notices: uBlock Origin's copy on `ublockorigin.github.io`;
 - the HaGeZi lists: `cdn.jsdelivr.net`.
 
-The other lists are tried again at the next update check. The project serves
-no copies of filter lists. See the
+Other lists have no second address: a failed first download is tried again
+with growing delays, up to an hour apart, and a failed update at the next
+update check. The project serves no copies of filter lists. See the
 [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
