@@ -1,0 +1,414 @@
+From: hawkff <109485367+hawkff@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 22:29:59 +0000
+Subject: Let filter lists run scriptlets by default
+
+The ad blocking setting "Block ads that get around filters", which
+added two lists with snippets and was off by default, becomes "Let
+filter lists fix pages with scripts", stored in the new preference
+adblock.scriptlets_enabled and on by default. While it is on, the
+##+js(...) rules of the subscribed lists run their scriptlets; turning
+it off stops them on the next page load and changes no list. The value
+of the old setting is not carried over.
+
+License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
+
+---
+ .../adblock/android/adblock_strings.grd       |  8 ++++----
+ .../java/res/xml/eyeo_adblock_preferences.xml |  6 +++---
+ .../settings/AdblockSettingsFragment.java     | 18 ++++++++---------
+ .../adblock/android/adblock_controller_jni.cc |  8 ++++----
+ .../components/adblock/AdblockController.java | 12 +++++------
+ .../content/browser/element_hider_impl.cc     | 10 +++++++---
+ .../adblock/core/common/adblock_prefs.cc      |  4 ++--
+ .../adblock/core/common/adblock_prefs.h       |  3 ++-
+ .../configuration/filtering_configuration.h   |  4 ++--
+ .../persistent_filtering_configuration.cc     |  8 ++++----
+ .../persistent_filtering_configuration.h      |  4 ++--
+ .../subscription_persistent_metadata.h        |  1 -
+ .../subscription_persistent_metadata_impl.cc  |  6 ------
+ .../subscription_persistent_metadata_impl.h   |  1 -
+ .../core/subscription/subscription_service.h  |  4 ++--
+ .../subscription/subscription_service_impl.cc | 20 ++++++-------------
+ .../subscription/subscription_service_impl.h  |  4 ++--
+ 17 files changed, 55 insertions(+), 66 deletions(-)
+
+diff --git a/chrome/browser/adblock/android/adblock_strings.grd b/chrome/browser/adblock/android/adblock_strings.grd
+--- a/chrome/browser/adblock/android/adblock_strings.grd
++++ b/chrome/browser/adblock/android/adblock_strings.grd
+@@ -218,11 +218,11 @@
+       <message name="IDS_FRAGMENT_ADBLOCK_SETTINGS_START_UPDATE" desc="">
+         Update filter lists now
+       </message>
+-      <message name="IDS_ADBLOCK_SETTINGS_PRIVILEGED_FILTERS_ENABLED" desc="">
+-        Block ads that get around filters
++      <message name="IDS_ADBLOCK_SETTINGS_SCRIPTLETS_ENABLED" desc="Switch in ad blocking settings: whether filter lists may run the browser's built-in page scripts.">
++        Let filter lists fix pages with scripts
+       </message>
+-      <message name="IDS_ADBLOCK_SETTINGS_PRIVILEGED_FILTERS_ENABLED_SUMMARY" desc="">
+-        Turns on two built-in lists that run small scripts on pages to remove ads that ordinary filters miss
++      <message name="IDS_ADBLOCK_SETTINGS_SCRIPTLETS_ENABLED_SUMMARY" desc="Summary of the switch that lets filter lists run built-in page scripts.">
++        Filter lists can run small scripts built into the browser to remove ads and pop-ups that blocking alone misses
+       </message>
+       <message name="IDS_FRAGMENT_ADBLOCK_SETTINGS_FILTER_LISTS_TITLE_COUNT" desc="Title of MultiSelectListPreference to choose filter lists">
+         Filter lists (<ph name="COUNT">%s</ph> selected)
+diff --git a/chrome/browser/adblock/android/java/res/xml/eyeo_adblock_preferences.xml b/chrome/browser/adblock/android/java/res/xml/eyeo_adblock_preferences.xml
+--- a/chrome/browser/adblock/android/java/res/xml/eyeo_adblock_preferences.xml
++++ b/chrome/browser/adblock/android/java/res/xml/eyeo_adblock_preferences.xml
+@@ -33,10 +33,10 @@
+         android:summary="@string/fragment_adblock_settings_filter_lists_summary" />
+ 
+     <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
+-        android:key="fragment_adblock_privileged_filters_enabled_key"
+-        android:title="@string/adblock_settings_privileged_filters_enabled"
++        android:key="fragment_adblock_scriptlets_enabled_key"
++        android:title="@string/adblock_settings_scriptlets_enabled"
+         app:iconSpaceReserved="false"
+-        android:summary="@string/adblock_settings_privileged_filters_enabled_summary" />
++        android:summary="@string/adblock_settings_scriptlets_enabled_summary" />
+ 
+ 
+     <androidx.preference.Preference
+diff --git a/chrome/browser/adblock/android/java/src/org/chromium/chrome/browser/adblock/settings/AdblockSettingsFragment.java b/chrome/browser/adblock/android/java/src/org/chromium/chrome/browser/adblock/settings/AdblockSettingsFragment.java
+--- a/chrome/browser/adblock/android/java/src/org/chromium/chrome/browser/adblock/settings/AdblockSettingsFragment.java
++++ b/chrome/browser/adblock/android/java/src/org/chromium/chrome/browser/adblock/settings/AdblockSettingsFragment.java
+@@ -54,7 +54,7 @@ public class AdblockSettingsFragment extends ChromeBaseSettingsFragment
+     private Preference mAllowedDomains;
+     private Preference mMoreOptions;
+     private Preference mStartUpdate;
+-    private ChromeSwitchPreference mPrivilegedFilters;
++    private ChromeSwitchPreference mScriptlets;
+     private Supplier<SnackbarManager> mSnackbarManagerSupplier;
+     // Lists still to be downloaded by the update the user started, or null when none runs.
+     private Set<URL> mPendingUpdates;
+@@ -73,8 +73,8 @@ public class AdblockSettingsFragment extends ChromeBaseSettingsFragment
+ 
+     private static final String START_UPDATE_KEY =
+         "fragment_adblock_settings_start_update";
+-    private static final String PRIVILEGED_FILTERS_KEY =
+-        "fragment_adblock_privileged_filters_enabled_key";
++    private static final String SCRIPTLETS_KEY =
++        "fragment_adblock_scriptlets_enabled_key";
+     private static final String FILTER_LISTS_KEY =
+         "fragment_adblock_settings_filter_lists_key";
+     private static final String CUSTOM_FILTER_LISTS_KEY =
+@@ -134,7 +134,7 @@ public class AdblockSettingsFragment extends ChromeBaseSettingsFragment
+             // handle the click so the default action isn't triggered.
+             return true;
+         });
+-        mPrivilegedFilters = (ChromeSwitchPreference) findPreference(PRIVILEGED_FILTERS_KEY);
++        mScriptlets = (ChromeSwitchPreference) findPreference(SCRIPTLETS_KEY);
+         mAdblockEnabled = (ChromeSwitchPreference) findPreference(SETTINGS_ENABLED_KEY);
+         mFilterLists = findPreference(SETTINGS_FILTER_LISTS_KEY);
+         mAcceptableAdsEnabled = (ChromeSwitchPreference) findPreference(SETTINGS_AA_ENABLED_KEY);
+@@ -152,7 +152,7 @@ public class AdblockSettingsFragment extends ChromeBaseSettingsFragment
+     private void applyAdblockEnabled(boolean enabledValue) {
+         mStartUpdate.setEnabled(enabledValue);
+         mAutoInstalledEnabled.setEnabled(enabledValue);
+-        mPrivilegedFilters.setEnabled(enabledValue);
++        mScriptlets.setEnabled(enabledValue);
+         mAllowedDomains.setEnabled(enabledValue);
+         mMoreOptions.setEnabled(enabledValue);
+         mMoreOptions.setVisible(areMoreOptionsEnabled());
+@@ -171,8 +171,8 @@ public class AdblockSettingsFragment extends ChromeBaseSettingsFragment
+         findPreference(CUSTOM_FILTER_KEY).setTitle(
+             getContext().getString(R.string.fragment_adblock_more_options_custom_filters_title_count,
+                 controller.getCustomFilters().size()));
+-        mPrivilegedFilters.setChecked(controller.isPrivilegedFiltersEnabled());
+-        mPrivilegedFilters.setOnPreferenceChangeListener(this);
++        mScriptlets.setChecked(controller.areScriptletsEnabled());
++        mScriptlets.setOnPreferenceChangeListener(this);
+         boolean enabled = controller.isEnabled();
+         mAdblockEnabled.setChecked(enabled);
+         mAdblockEnabled.setOnPreferenceChangeListener(this);
+@@ -284,9 +284,9 @@ public class AdblockSettingsFragment extends ChromeBaseSettingsFragment
+                 mSummaryRetriesLeft = SUMMARY_RETRIES;
+                 mHandler.postDelayed(mSummaryRetry, SUMMARY_RETRY_MS);
+             }
+-        } else if (preference.getKey().equals(PRIVILEGED_FILTERS_KEY)) {
++        } else if (preference.getKey().equals(SCRIPTLETS_KEY)) {
+             AdblockController.getInstance(ProfileManager.getLastUsedRegularProfile())
+-                .setPrivilegedFiltersEnabled(
++                .setScriptletsEnabled(
+                     (Boolean) newValue);
+         }
+         return true;
+diff --git a/components/adblock/android/adblock_controller_jni.cc b/components/adblock/android/adblock_controller_jni.cc
+--- a/components/adblock/android/adblock_controller_jni.cc
++++ b/components/adblock/android/adblock_controller_jni.cc
+@@ -236,23 +236,23 @@ JNI_AdblockController_GetCustomSubscriptions(JNIEnv* env,
+             subscription_service->GetAdblockFilteringConfiguration())));
+ }
+ 
+-static jboolean JNI_AdblockController_IsPrivilegedFiltersEnabled(
++static jboolean JNI_AdblockController_AreScriptletsEnabled(
+     JNIEnv* env,
+     const base::android::JavaRef<jobject>& jbrowser_context_handle) {
+   auto* subscription_service =
+       adblock::SubscriptionServiceFactory::GetForBrowserContext(
+           content::BrowserContextFromJavaHandle(jbrowser_context_handle));
+-  return subscription_service->IsPrivilegedFiltersEnabled() ? JNI_TRUE : JNI_FALSE;
++  return subscription_service->AreScriptletsEnabled() ? JNI_TRUE : JNI_FALSE;
+ }
+ 
+-static void JNI_AdblockController_SetPrivilegedFiltersEnabled(
++static void JNI_AdblockController_SetScriptletsEnabled(
+     JNIEnv* env,
+     const base::android::JavaRef<jobject>& jbrowser_context_handle,
+     jboolean j_enabled) {
+   auto* subscription_service =
+       adblock::SubscriptionServiceFactory::GetForBrowserContext(
+           content::BrowserContextFromJavaHandle(jbrowser_context_handle));
+-  subscription_service->SetPrivilegedFiltersEnabled(j_enabled == JNI_TRUE);
++  subscription_service->SetScriptletsEnabled(j_enabled == JNI_TRUE);
+ }
+ 
+ static base::android::ScopedJavaLocalRef<jobjectArray>
+diff --git a/components/adblock/android/java/src/org/chromium/components/adblock/AdblockController.java b/components/adblock/android/java/src/org/chromium/components/adblock/AdblockController.java
+--- a/components/adblock/android/java/src/org/chromium/components/adblock/AdblockController.java
++++ b/components/adblock/android/java/src/org/chromium/components/adblock/AdblockController.java
+@@ -211,13 +211,13 @@ public class AdblockController {
+     }
+ 
+     @UiThread
+-    public void setPrivilegedFiltersEnabled(boolean enabled) {
+-        AdblockControllerJni.get().setPrivilegedFiltersEnabled(mBrowserContextHandle, enabled);
++    public void setScriptletsEnabled(boolean enabled) {
++        AdblockControllerJni.get().setScriptletsEnabled(mBrowserContextHandle, enabled);
+     }
+ 
+     @UiThread
+-    public boolean isPrivilegedFiltersEnabled() {
+-        return AdblockControllerJni.get().isPrivilegedFiltersEnabled(mBrowserContextHandle);
++    public boolean areScriptletsEnabled() {
++        return AdblockControllerJni.get().areScriptletsEnabled(mBrowserContextHandle);
+     }
+ 
+     @UiThread
+@@ -334,8 +334,8 @@ public class AdblockController {
+     @NativeMethods
+     public interface Natives {
+         void startUpdate(BrowserContextHandle contextHandle);
+-        boolean isPrivilegedFiltersEnabled(BrowserContextHandle contextHandle);
+-        void setPrivilegedFiltersEnabled(BrowserContextHandle contextHandle, boolean enabled);
++        boolean areScriptletsEnabled(BrowserContextHandle contextHandle);
++        void setScriptletsEnabled(BrowserContextHandle contextHandle, boolean enabled);
+         Object[] getCustomSubscriptions(BrowserContextHandle contextHandle);
+         Object[] getInstalledSubscriptions(BrowserContextHandle contextHandle);
+         String getLastUpdateTime(BrowserContextHandle contextHandle);
+diff --git a/components/adblock/content/browser/element_hider_impl.cc b/components/adblock/content/browser/element_hider_impl.cc
+--- a/components/adblock/content/browser/element_hider_impl.cc
++++ b/components/adblock/content/browser/element_hider_impl.cc
+@@ -121,7 +121,8 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
+     const SubscriptionService::Snapshot subscription_collections,
+     const GURL url,
+     const std::vector<GURL> frame_hierarchy,
+-    const SiteKey sitekey) {
++    const SiteKey sitekey,
++    bool scriptlets_enabled) {
+   TRACE_EVENT1("eyeo", "PrepareElemhideEmulationData", "url", url.spec());
+ 
+   std::vector<std::string> hide_selectors;
+@@ -135,7 +136,9 @@ ElementHider::ElemhideInjectionData PrepareElemhideEmulationData(
+     SubscriptionCollection::CosmeticResources resources =
+         collection->GetCosmeticResources(url, frame_hierarchy);
+     // Scriptlets run unless the whole document is allowed, as snippets did.
+-    result.snippet_js += resources.injected_script;
++    if (scriptlets_enabled) {
++      result.snippet_js += resources.injected_script;
++    }
+     if (collection->FindBySpecialFilter(SpecialFilterType::Elemhide, url,
+                                         frame_hierarchy, sitekey)) {
+       continue;
+@@ -235,7 +238,8 @@ void ElementHiderImpl::ApplyElementHidingEmulationOnPage(
+       base::BindOnce(&PrepareElemhideEmulationData,
+                      subscription_service_->GetCurrentSnapshot(),
+                      std::move(url), std::move(frame_hierarchy),
+-                     std::move(sitekey)),
++                     std::move(sitekey),
++                     subscription_service_->AreScriptletsEnabled()),
+       base::BindOnce(&InsertUserCSSAndApplyElemHidingEmuJS,
+                      render_frame_host->GetGlobalId(), std::move(on_finished)));
+ }
+diff --git a/components/adblock/core/common/adblock_prefs.cc b/components/adblock/core/common/adblock_prefs.cc
+--- a/components/adblock/core/common/adblock_prefs.cc
++++ b/components/adblock/core/common/adblock_prefs.cc
+@@ -26,7 +26,7 @@ namespace adblock::common::prefs {
+ // Legacy: Whether to block ads
+ const char kEnableAdblockLegacy[] = "adblock.enabled";
+ 
+-const char kAllowPrivilegedFilters[] = "adblock.privilegedfilters_enabled";
++const char kScriptletsEnabled[] = "adblock.scriptlets_enabled";
+ 
+ // Legacy: Whether to allow acceptable ads or block them all.
+ // Used now just to map CLI switch. Otherwise use kAdblockSubscriptionsLegacy.
+@@ -82,7 +82,7 @@ const char kAutoInstalledSubscriptionsNextUpdateTime[] =
+ // Dict containing stats about acceptable ads page views
+ 
+ void RegisterProfilePrefs(PrefRegistrySimple* registry) {
+-  registry->RegisterBooleanPref(kAllowPrivilegedFilters, false);
++  registry->RegisterBooleanPref(kScriptletsEnabled, true);
+   registry->RegisterBooleanPref(kEnableAdblockLegacy, true);
+   registry->RegisterBooleanPref(kEnableAcceptableAdsLegacy, false);
+   registry->RegisterBooleanPref(kAdblockMoreOptionsEnabled, true);
+diff --git a/components/adblock/core/common/adblock_prefs.h b/components/adblock/core/common/adblock_prefs.h
+--- a/components/adblock/core/common/adblock_prefs.h
++++ b/components/adblock/core/common/adblock_prefs.h
+@@ -26,7 +26,8 @@ class PrefRegistrySimple;
+ namespace adblock::common::prefs {
+ 
+ extern const char kEnableAdblockLegacy[];
+-extern const char kAllowPrivilegedFilters[];
++// Whether filter lists may run scriptlets on pages.
++extern const char kScriptletsEnabled[];
+ extern const char kEnableAcceptableAdsLegacy[];
+ extern const char kAdblockAllowedDomainsLegacy[];
+ extern const char kAdblockCustomFiltersLegacy[];
+diff --git a/components/adblock/core/configuration/filtering_configuration.h b/components/adblock/core/configuration/filtering_configuration.h
+--- a/components/adblock/core/configuration/filtering_configuration.h
++++ b/components/adblock/core/configuration/filtering_configuration.h
+@@ -66,8 +66,8 @@ class FilteringConfiguration {
+   virtual void SetEnabled(bool enabled) = 0;
+   virtual bool IsEnabled() const = 0;
+ 
+-  virtual void SetPrivilegedFiltersEnabled(bool enabled) = 0;
+-  virtual bool IsPrivilegedFiltersEnabled() = 0;
++  virtual void SetScriptletsEnabled(bool enabled) = 0;
++  virtual bool AreScriptletsEnabled() = 0;
+ 
+   // Adding an existing filter list, or removing a non-existing filter list, are
+   // NOPs and do not notify observers.
+diff --git a/components/adblock/core/configuration/persistent_filtering_configuration.cc b/components/adblock/core/configuration/persistent_filtering_configuration.cc
+--- a/components/adblock/core/configuration/persistent_filtering_configuration.cc
++++ b/components/adblock/core/configuration/persistent_filtering_configuration.cc
+@@ -148,12 +148,12 @@ void PersistentFilteringConfiguration::SetEnabled(bool enabled) {
+   NotifyEnabledStateChanged();
+ }
+ 
+-bool PersistentFilteringConfiguration::IsPrivilegedFiltersEnabled() {
+-  return pref_service_->GetBoolean(common::prefs::kAllowPrivilegedFilters);
++bool PersistentFilteringConfiguration::AreScriptletsEnabled() {
++  return pref_service_->GetBoolean(common::prefs::kScriptletsEnabled);
+ }
+ 
+-void PersistentFilteringConfiguration::SetPrivilegedFiltersEnabled(bool enabled) {
+-  pref_service_->SetBoolean(common::prefs::kAllowPrivilegedFilters, enabled);
++void PersistentFilteringConfiguration::SetScriptletsEnabled(bool enabled) {
++  pref_service_->SetBoolean(common::prefs::kScriptletsEnabled, enabled);
+ }
+ 
+ bool PersistentFilteringConfiguration::IsEnabled() const {
+diff --git a/components/adblock/core/configuration/persistent_filtering_configuration.h b/components/adblock/core/configuration/persistent_filtering_configuration.h
+--- a/components/adblock/core/configuration/persistent_filtering_configuration.h
++++ b/components/adblock/core/configuration/persistent_filtering_configuration.h
+@@ -48,8 +48,8 @@ class PersistentFilteringConfiguration final : public FilteringConfiguration {
+   void SetEnabled(bool enabled) final;
+   bool IsEnabled() const final;
+ 
+-  void SetPrivilegedFiltersEnabled(bool enabled) final;
+-  bool IsPrivilegedFiltersEnabled() final;
++  void SetScriptletsEnabled(bool enabled) final;
++  bool AreScriptletsEnabled() final;
+ 
+   void AddFilterList(const GURL& url) final;
+   void RemoveFilterList(const GURL& url) final;
+diff --git a/components/adblock/core/subscription/subscription_persistent_metadata.h b/components/adblock/core/subscription/subscription_persistent_metadata.h
+--- a/components/adblock/core/subscription/subscription_persistent_metadata.h
++++ b/components/adblock/core/subscription/subscription_persistent_metadata.h
+@@ -74,7 +74,6 @@ class SubscriptionPersistentMetadata : public KeyedService {
+   // Returns the number of successful downloads of this subscription in the
+   // past.
+   virtual int GetDownloadSuccessCount(const GURL& subscription_url) const = 0;
+-  virtual bool AllowPrivilegedFilters(const GURL& subscription_url) = 0;
+   // Returns number of consecutive download errors.
+   virtual int GetDownloadErrorCount(const GURL& subscription_url) const = 0;
+   // Mark the subscription as auto installed. Auto installed subscriptions have
+diff --git a/components/adblock/core/subscription/subscription_persistent_metadata_impl.cc b/components/adblock/core/subscription/subscription_persistent_metadata_impl.cc
+--- a/components/adblock/core/subscription/subscription_persistent_metadata_impl.cc
++++ b/components/adblock/core/subscription/subscription_persistent_metadata_impl.cc
+@@ -194,12 +194,6 @@ void SubscriptionPersistentMetadataImpl::UpdatePrefs() {
+   prefs_->SetDict(common::prefs::kSubscriptionMetadata, std::move(dict));
+ }
+ 
+-bool SubscriptionPersistentMetadataImpl::AllowPrivilegedFilters(
+-      const GURL& subscription_url) {
+-  return prefs_ && prefs_->GetBoolean(common::prefs::kAllowPrivilegedFilters)
+-          && config::AllowPrivilegedFilters(subscription_url);
+-}
+-
+ void SubscriptionPersistentMetadataImpl::LoadFromPrefs() {
+   const base::Value& dict =
+       prefs_->GetValue(common::prefs::kSubscriptionMetadata);
+diff --git a/components/adblock/core/subscription/subscription_persistent_metadata_impl.h b/components/adblock/core/subscription/subscription_persistent_metadata_impl.h
+--- a/components/adblock/core/subscription/subscription_persistent_metadata_impl.h
++++ b/components/adblock/core/subscription/subscription_persistent_metadata_impl.h
+@@ -44,7 +44,6 @@ class SubscriptionPersistentMetadataImpl final
+   base::Time GetLastInstallationTime(const GURL& subscription_url) const final;
+   std::string GetVersion(const GURL& subscription_url) const final;
+   int GetDownloadSuccessCount(const GURL& subscription_url) const final;
+-  bool AllowPrivilegedFilters(const GURL& subscription_url) final;
+   int GetDownloadErrorCount(const GURL& subscription_url) const final;
+ 
+   void SetAutoInstalledExpirationInterval(const GURL& subscription_url,
+diff --git a/components/adblock/core/subscription/subscription_service.h b/components/adblock/core/subscription/subscription_service.h
+--- a/components/adblock/core/subscription/subscription_service.h
++++ b/components/adblock/core/subscription/subscription_service.h
+@@ -42,8 +42,8 @@ class SubscriptionService : public KeyedService {
+   virtual raw_ptr<SubscriptionPersistentMetadata> GetMetadata() = 0;
+   virtual raw_ptr<SubscriptionPersistentMetadata> GetMetadataFor(
+     raw_ptr<FilteringConfiguration> configuration) = 0;
+-  virtual void SetPrivilegedFiltersEnabled(bool enabled) = 0;
+-  virtual bool IsPrivilegedFiltersEnabled() = 0;
++  virtual void SetScriptletsEnabled(bool enabled) = 0;
++  virtual bool AreScriptletsEnabled() = 0;
+   virtual std::vector<scoped_refptr<Subscription>> GetCustomSubscriptions(
+     FilteringConfiguration* configuration) const = 0;
+   // Get default "adblock" filtering configuration.
+diff --git a/components/adblock/core/subscription/subscription_service_impl.cc b/components/adblock/core/subscription/subscription_service_impl.cc
+--- a/components/adblock/core/subscription/subscription_service_impl.cc
++++ b/components/adblock/core/subscription/subscription_service_impl.cc
+@@ -188,24 +188,16 @@ void SubscriptionServiceImpl::StartUpdate() {
+   }
+ }
+ 
+-bool SubscriptionServiceImpl::IsPrivilegedFiltersEnabled() {
++bool SubscriptionServiceImpl::AreScriptletsEnabled() {
+   auto* adblock_filtering_configuration = GetAdblockFilteringConfiguration();
+-  return adblock_filtering_configuration->IsPrivilegedFiltersEnabled();
++  // The element hider asks for every page, also without the configuration.
++  return adblock_filtering_configuration &&
++         adblock_filtering_configuration->AreScriptletsEnabled();
+ }
+ 
+-void SubscriptionServiceImpl::SetPrivilegedFiltersEnabled(bool enabled) {
++void SubscriptionServiceImpl::SetScriptletsEnabled(bool enabled) {
+   auto* adblock_filtering_configuration = GetAdblockFilteringConfiguration();
+-  adblock_filtering_configuration->SetPrivilegedFiltersEnabled(enabled);
+-  auto known_subscriptions = adblock::config::GetKnownSubscriptions();
+-  for (const auto& cur : known_subscriptions) {
+-    if (config::AllowPrivilegedFilters(cur.url)) {
+-      if (enabled)
+-        adblock_filtering_configuration->AddFilterList(cur.url);
+-      else
+-        adblock_filtering_configuration->RemoveFilterList(cur.url);
+-    }
+-  }
+-  StartUpdate();
++  adblock_filtering_configuration->SetScriptletsEnabled(enabled);
+ }
+ 
+ std::vector<scoped_refptr<Subscription>>
+diff --git a/components/adblock/core/subscription/subscription_service_impl.h b/components/adblock/core/subscription/subscription_service_impl.h
+--- a/components/adblock/core/subscription/subscription_service_impl.h
++++ b/components/adblock/core/subscription/subscription_service_impl.h
+@@ -46,8 +46,8 @@ class SubscriptionServiceImpl final : public SubscriptionService,
+   raw_ptr<SubscriptionPersistentMetadata> GetMetadata() override;
+   raw_ptr<SubscriptionPersistentMetadata> GetMetadataFor(
+     raw_ptr<FilteringConfiguration> configuration) final;
+-  void SetPrivilegedFiltersEnabled(bool enabled) override;
+-  bool IsPrivilegedFiltersEnabled() override;
++  void SetScriptletsEnabled(bool enabled) override;
++  bool AreScriptletsEnabled() override;
+   std::vector<scoped_refptr<Subscription>> GetCustomSubscriptions(
+       FilteringConfiguration* configuration) const override;
+   FilteringConfiguration* GetAdblockFilteringConfiguration() const final;
+--

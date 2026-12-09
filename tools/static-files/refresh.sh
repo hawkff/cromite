@@ -4,8 +4,7 @@
 #   refresh.sh SITE_DIR
 #
 # Run it by hand. It downloads every filter list in sources.txt from its
-# publisher, copies the experimental
-# list and the fonts component from the repository, writes the component
+# publisher, copies the fonts component from the repository, writes the component
 # manifest, checks everything, and only then replaces the contents of SITE_DIR
 # (a checkout of the branch the site is published from). It never commits or
 # pushes: review the result, then commit and push by hand.
@@ -28,7 +27,7 @@ SOURCES=${SOURCES:-$here/sources.txt}
 REPO=${REPO:-$(dirname "$(dirname "$here")")}
 
 [ -d "$site" ] || { echo "no such directory: $site" >&2; exit 1; }
-[ -f "$REPO/tools/filters/experimental-cromite-filters.txt" ] ||
+[ -f "$REPO/build/components/query4_0.json" ] ||
   { echo "REPO=$REPO is not a checkout of this repository" >&2; exit 1; }
 
 tmp=$(mktemp -d)
@@ -67,9 +66,6 @@ while read -r name url; do
   check_list "$tmp/filters/$name" "$name"
   printf '%s %s\n' "$name" "$url" >> "$tmp/filters/SOURCES.txt"
 done < "$SOURCES"
-
-cp "$REPO/tools/filters/experimental-cromite-filters.txt" "$tmp/filters/"
-check_list "$tmp/filters/experimental-cromite-filters.txt" experimental-cromite-filters.txt
 
 # The component manifest names the CRX by SHA-256 and size; both must match the file.
 zip="$REPO/build/components/fonts_component.zip"

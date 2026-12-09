@@ -1,0 +1,240 @@
+From: hawkff <109485367+hawkff@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 01:59:35 +0000
+Subject: Show the blocked-page text without a list name
+
+adblock-rust does not record which list a rule came from, so the page
+shown for a blocked site named the internals page instead of a list.
+The text now says only that ad blocking does not allow the site, and
+the document no longer stores the list of the last matched request.
+
+License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
+
+---
+ .../content/browser/adblock_blocking_page.cc   | 18 ++++--------------
+ .../content/browser/adblock_blocking_page.h    |  6 +-----
+ .../browser/adblock_webcontents_observer.cc    | 13 +------------
+ .../content/browser/eyeo_document_info.cc      | 15 ---------------
+ .../content/browser/eyeo_document_info.h       |  9 ---------
+ .../resource_classification_runner_impl.cc     |  4 ----
+ components/error_page_strings.grdp             |  2 +-
+ 7 files changed, 7 insertions(+), 60 deletions(-)
+
+diff --git a/components/adblock/content/browser/adblock_blocking_page.cc b/components/adblock/content/browser/adblock_blocking_page.cc
+--- a/components/adblock/content/browser/adblock_blocking_page.cc
++++ b/components/adblock/content/browser/adblock_blocking_page.cc
+@@ -20,7 +20,6 @@
+ #include <utility>
+ 
+ #include "base/i18n/rtl.h"
+-#include "base/strings/escape.h"
+ #include "base/strings/strcat.h"
+ #include "base/strings/string_number_conversions.h"
+ #include "base/strings/utf_string_conversions.h"
+@@ -30,7 +29,6 @@
+ #include "components/security_interstitials/core/metrics_helper.h"
+ #include "components/security_interstitials/core/urls.h"
+ #include "components/strings/grit/components_strings.h"
+-#include "components/url_formatter/url_formatter.h"
+ #include "net/base/net_errors.h"
+ #include "ui/base/l10n/l10n_util.h"
+ 
+@@ -56,10 +54,9 @@ std::unique_ptr<AdBlockPage>
+ AdBlockPage::CreateBlockingPage(
+     content::WebContents* web_contents,
+     const GURL& url,
+-    adblock::SubscriptionService* subscription_service,
+-    const GURL& subscription_url) {
++    adblock::SubscriptionService* subscription_service) {
+   return make_unique<AdBlockPage>(
+-      web_contents, url, subscription_service, subscription_url,
++      web_contents, url, subscription_service,
+       std::make_unique<
+           security_interstitials::SecurityInterstitialControllerClient>(
+           web_contents, GetMetricsHelper(url), /*pref_service*/nullptr,
+@@ -71,7 +68,6 @@ AdBlockPage::AdBlockPage(
+     content::WebContents* web_contents,
+     const GURL& request_url,
+     adblock::SubscriptionService* subscription_service,
+-    const GURL& subscription_url,
+     std::unique_ptr<
+         security_interstitials::SecurityInterstitialControllerClient>
+         controller_client)
+@@ -79,9 +75,7 @@ AdBlockPage::AdBlockPage(
+           web_contents,
+           request_url,
+           std::move(controller_client)),
+-      subscription_service_(subscription_service),
+-      subscription_url_(subscription_url) {
+-}
++      subscription_service_(subscription_service) {}
+ 
+ AdBlockPage::~AdBlockPage() = default;
+ 
+@@ -98,12 +92,8 @@ void AdBlockPage::PopulateInterstitialStrings(
+   load_time_data.Set("heading",
+     l10n_util::GetStringUTF16(IDS_ERRORPAGES_HEADING_BLOCKED_BY_ADMINISTRATOR_ADBLOCK));
+ 
+-  std::u16string subscription_url_string(url_formatter::FormatUrl(
+-      subscription_url_, url_formatter::kFormatUrlOmitNothing,
+-      base::UnescapeRule::NORMAL, nullptr, nullptr, nullptr));
+   load_time_data.Set("primaryParagraph",
+-    l10n_util::GetStringFUTF16(IDS_ERRORPAGES_PRIMARY_PARAGRAPH_BLOCKED_BY_ADMINISTRATOR,
+-      base::EscapeForHTML(subscription_url_string)));
++    l10n_util::GetStringUTF16(IDS_ERRORPAGES_PRIMARY_PARAGRAPH_BLOCKED_BY_ADMINISTRATOR));
+ 
+   load_time_data.Set("show_recurrent_error_paragraph", false);
+   load_time_data.Set("recurrentErrorParagraph", "");
+diff --git a/components/adblock/content/browser/adblock_blocking_page.h b/components/adblock/content/browser/adblock_blocking_page.h
+--- a/components/adblock/content/browser/adblock_blocking_page.h
++++ b/components/adblock/content/browser/adblock_blocking_page.h
+@@ -22,7 +22,6 @@
+ 
+ #include "components/adblock/core/subscription/subscription_service.h"
+ #include "components/adblock/content/browser/adblock_filter_match.h"
+-#include "components/adblock/content/browser/eyeo_document_info.h"
+ #include "components/security_interstitials/content/security_interstitial_page.h"
+ #include "components/security_interstitials/content/settings_page_helper.h"
+ 
+@@ -38,8 +37,7 @@ class AdBlockPage
+   static std::unique_ptr<AdBlockPage> CreateBlockingPage(
+       content::WebContents* web_contents,
+       const GURL& main_frame_url,
+-      adblock::SubscriptionService* subscription_service,
+-      const GURL& subscription_url);
++      adblock::SubscriptionService* subscription_service);
+ 
+   // |request_url| is the URL which triggered the interstitial page. It can be
+   // a main frame or a subresource URL.
+@@ -47,7 +45,6 @@ class AdBlockPage
+       content::WebContents* web_contents,
+       const GURL& request_url,
+       adblock::SubscriptionService* subscription_service,
+-      const GURL& subscription_url,
+       std::unique_ptr<
+           security_interstitials::SecurityInterstitialControllerClient>
+           controller);
+@@ -69,7 +66,6 @@ class AdBlockPage
+ 
+  private:
+   raw_ptr<adblock::SubscriptionService> subscription_service_;
+-  GURL subscription_url_;
+ };
+ 
+ #endif  // COMPONENTS_ADBLOCK_CONTENT_BROWSER_ADBLOCK_BLOCKING_PAGE_H_
+diff --git a/components/adblock/content/browser/adblock_webcontents_observer.cc b/components/adblock/content/browser/adblock_webcontents_observer.cc
+--- a/components/adblock/content/browser/adblock_webcontents_observer.cc
++++ b/components/adblock/content/browser/adblock_webcontents_observer.cc
+@@ -174,24 +174,13 @@ void AdblockWebContentObserver::DidFinishNavigation(
+   }
+   if (navigation_handle->GetNetErrorCode() == net::ERR_BLOCKED_BY_ADMINISTRATOR
+         && navigation_handle->IsInMainFrame()) {
+-    GURL subscription_url;
+-    if (auto* rfh = content::RenderFrameHost::FromID(
+-            navigation_handle->GetPreviousRenderFrameHostId())) {
+-      EyeoDocumentInfo* document_info =
+-        EyeoDocumentInfo::GetForCurrentDocument(rfh);
+-      if (document_info) {
+-        subscription_url = document_info->GetSubscriptionUrl();
+-      }
+-    }
+-
+     auto* web_contents = navigation_handle->GetWebContents();
+     security_interstitials::SecurityInterstitialTabHelper::CreateForWebContents(web_contents);
+ 
+     std::unique_ptr<AdBlockPage> blocking_page =
+         AdBlockPage::CreateBlockingPage(
+           navigation_handle->GetWebContents(), navigation_handle->GetURL(),
+-          subscription_service_,
+-          subscription_url);
++          subscription_service_);
+     std::string error_page_content = blocking_page->GetHTMLContents();
+ 
+     base::WeakPtr<content::NavigationHandle> error_page_navigation_handle =
+diff --git a/components/adblock/content/browser/eyeo_document_info.cc b/components/adblock/content/browser/eyeo_document_info.cc
+--- a/components/adblock/content/browser/eyeo_document_info.cc
++++ b/components/adblock/content/browser/eyeo_document_info.cc
+@@ -47,19 +47,4 @@ void EyeoDocumentInfo::SetElementHidingDone() {
+   element_hiding_done_ = true;
+ }
+ 
+-void EyeoDocumentInfo::SetFilterMatchResult(FilterMatchResult result,
+-                                            const GURL& subscription,
+-                                            const std::string& configuration_name) {
+-  result_ = result;
+-  subscription_url_ = subscription;
+-}
+-
+-std::optional<FilterMatchResult> EyeoDocumentInfo::GetFilterMatchResult() const {
+-  return result_;
+-}
+-
+-const GURL& EyeoDocumentInfo::GetSubscriptionUrl() const {
+-  return subscription_url_;
+-}
+-
+ }  // namespace adblock
+diff --git a/components/adblock/content/browser/eyeo_document_info.h b/components/adblock/content/browser/eyeo_document_info.h
+--- a/components/adblock/content/browser/eyeo_document_info.h
++++ b/components/adblock/content/browser/eyeo_document_info.h
+@@ -19,7 +19,6 @@
+ #define COMPONENTS_ADBLOCK_CONTENT_BROWSER_EYEO_DOCUMENT_INFO_H_
+ 
+ #include "content/public/browser/document_user_data.h"
+-#include "components/adblock/content/browser/adblock_filter_match.h"
+ #include "url/gurl.h"
+ 
+ namespace adblock {
+@@ -44,19 +43,11 @@ class EyeoDocumentInfo final
+   bool IsElementHidingDone() const;
+   void SetElementHidingDone();
+ 
+-  void SetFilterMatchResult(FilterMatchResult result,
+-    const GURL& subscription,
+-    const std::string& configuration_name);
+-  std::optional<FilterMatchResult> GetFilterMatchResult() const;
+-  const GURL& GetSubscriptionUrl() const;
+-
+  private:
+   explicit EyeoDocumentInfo(content::RenderFrameHost* rfh);
+ 
+   bool element_hiding_done_ = false;
+   GURL pre_commit_url_;
+-  std::optional<FilterMatchResult> result_;
+-  GURL subscription_url_;
+ 
+   friend DocumentUserData;
+   DOCUMENT_USER_DATA_KEY_DECL();
+diff --git a/components/adblock/content/browser/resource_classification_runner_impl.cc b/components/adblock/content/browser/resource_classification_runner_impl.cc
+--- a/components/adblock/content/browser/resource_classification_runner_impl.cc
++++ b/components/adblock/content/browser/resource_classification_runner_impl.cc
+@@ -21,7 +21,6 @@
+ #include "base/task/task_traits.h"
+ #include "base/task/thread_pool.h"
+ #include "base/trace_event/trace_event.h"
+-#include "components/adblock/content/browser/eyeo_document_info.h"
+ #include "components/adblock/content/browser/frame_opener_info.h"
+ #include "components/adblock/content/browser/request_initiator.h"
+ #include "content/public/browser/browser_thread.h"
+@@ -325,9 +324,6 @@ void ResourceClassificationRunnerImpl::NotifyResourceMatched(
+     // The frame has been destroyed, so we can't notify observers.
+     return;
+   }
+-  EyeoDocumentInfo* document_info =
+-    EyeoDocumentInfo::GetOrCreateForCurrentDocument(render_frame_host);
+-  document_info->SetFilterMatchResult(result, subscription, configuration_name);
+   for (auto& observer : observers_) {
+     observer.OnRequestMatched(
+         url, result, parent_frame_urls, static_cast<ContentType>(content_type),
+diff --git a/components/error_page_strings.grdp b/components/error_page_strings.grdp
+--- a/components/error_page_strings.grdp
++++ b/components/error_page_strings.grdp
+@@ -270,7 +270,7 @@
+     Blocked by Adblock
+   </message>
+   <message name="IDS_ERRORPAGES_PRIMARY_PARAGRAPH_BLOCKED_BY_ADMINISTRATOR" desc="Primary paragraph in the error page when an administrator policy blocks a request.">
+-    Adblock doesn’t allow you to view this site (subscription url <ph name="URL">&lt;strong&gt;$1&lt;/strong&gt;<ex>example.com/</ex></ph>)
++    Adblock doesn’t allow you to view this site.
+   </message>
+   <message name="IDS_ERRORPAGES_PRIMARYBUTTONTEXT_BLOCKED_BY_ADMINISTRATOR" desc="Primary button text in the error page when an administrator policy blocks a request.">
+     Allow navigation until restart
+--

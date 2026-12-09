@@ -1,0 +1,296 @@
+From: hawkff <109485367+hawkff@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 02:18:29 +0000
+Subject: Use the default filter lists of uBlock Origin and Brave
+
+New profiles get the union of the lists uBlock Origin and Brave turn on
+by default, each from its publisher: uBlock Origin's resource abuse,
+link shortener and cookie notice lists join its five lists, Fanboy's
+mobile notifications list joins the cookie notice list, and Brave's
+first-party, cookie notice and cookie exception lists are added. Brave's
+lists that rely on its first-party exemption or on its own scriptlets
+are left out.
+
+1Hosts Lite is on by default as well, and an existing selection that is
+not the old default gains it too.
+
+Regional lists are still picked by the device language from the
+built-in table. They are downloaded from their publishers instead of
+eyeo's server, except EasyList Dutch, Italy, Portuguese and Spanish,
+Global Filters, IndianList, Japanese Filters, KoreanList and Turkish
+Filters, which are published only there. The table gains lists for
+Albanian, Estonian, Finnish, Greek, Serbo-Croatian, Macedonian,
+Slovenian, Swedish and Thai.
+
+License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
+
+---
+ .../core/subscription/subscription_config.cc  | 121 +++++++++++++++---
+ 1 file changed, 103 insertions(+), 18 deletions(-)
+
+diff --git a/components/adblock/core/subscription/subscription_config.cc b/components/adblock/core/subscription/subscription_config.cc
+--- a/components/adblock/core/subscription/subscription_config.cc
++++ b/components/adblock/core/subscription/subscription_config.cc
+@@ -45,7 +45,8 @@ std::string GetHost() {
+   return url.ReplaceComponents(replacements).spec();
+ }
+ 
+-// A list published on eyeo's download server.
++// A list on eyeo's download server, for the regional lists published only
++// there.
+ GURL EasylistDownloadsUrl(std::string_view file) {
+   return GURL(
+       base::StrCat({"https://easylist-downloads.adblockplus.org/", file}));
+@@ -75,6 +76,30 @@ adblock::KnownSubscriptionInfo UBlockOriginList(std::string_view file,
+           GURL(base::StrCat({"https://ublockorigin.pages.dev/filters/", file}))};
+ }
+ 
++// A list on brave/adblock-lists, the repository Brave publishes its own lists
++// from.
++adblock::KnownSubscriptionInfo BraveList(std::string_view file,
++                                         std::string title) {
++  return {GURL(base::StrCat(
++              {"https://raw.githubusercontent.com/brave/adblock-lists/master/"
++               "brave-lists/",
++               file})),
++          std::move(title),
++          {},
++          adblock::SubscriptionUiVisibility::Visible,
++          adblock::SubscriptionFirstRunBehavior::SubscribeAtFirstRun};
++}
++
++// A regional list that has no project copy, picked by the device language.
++adblock::KnownSubscriptionInfo RegionalList(
++    std::string_view url,
++    std::string title,
++    std::vector<std::string> languages) {
++  return {GURL(url), std::move(title), std::move(languages),
++          adblock::SubscriptionUiVisibility::Visible,
++          adblock::SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch};
++}
++
+ // An optional HaGeZi list, with the jsDelivr mirror named by its publisher as
+ // the fallback.
+ adblock::KnownSubscriptionInfo HageziList(std::string_view file,
+@@ -161,6 +186,10 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+       UBlockOriginList("privacy.min.txt", "uBlock filters - Privacy"),
+       UBlockOriginList("unbreak.min.txt", "uBlock filters - Unbreak"),
+       UBlockOriginList("quick-fixes.min.txt", "uBlock filters - Quick fixes"),
++      UBlockOriginList("resource-abuse.txt",
++                       "uBlock filters - Resource abuse"),
++      UBlockOriginList("ubo-link-shorteners.txt",
++                       "uBlock filters - Link shorteners"),
+       {DefaultSubscriptionUrl(),
+        "EasyList",
+        {"en"},
+@@ -197,6 +226,21 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+        SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
+        GURL("https://ublockorigin.github.io/uAssetsCDN/thirdparties/"
+             "easylist-cookies.txt")},
++      UBlockOriginList("annoyances-cookies.txt",
++                       "uBlock filters - Cookie Notices"),
++      {GURL("https://secure.fanboy.co.nz/fanboy-mobile-notifications.txt"),
++       "Fanboy's Mobile Notifications List",
++       {},
++       SubscriptionUiVisibility::Visible,
++       SubscriptionFirstRunBehavior::SubscribeAtFirstRun},
++      // Brave's lists that apply to first-party requests too and need no
++      // Brave-only resources.
++      BraveList("brave-firstparty.txt", "Brave First Party Filters"),
++      BraveList("brave-firstparty-regional.txt",
++                "Brave First Party Regional Filters"),
++      BraveList("brave-cookie-specific.txt", "Brave Cookie Notice Filters"),
++      BraveList("brave-cookie-notice-blocker-exceptions.txt",
++                "Brave Cookie Notice Exceptions"),
+       {ProjectCopyUrl("badblock_lite.txt"),
+        "Celenity/BadBlock Lite",
+        {"en"},
+@@ -208,7 +252,7 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+        "badmojr/1Hosts",
+        {"en"},
+        SubscriptionUiVisibility::Visible,
+-       SubscriptionFirstRunBehavior::Ignore,
++       SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
+        ProjectCopyUrl("badmojr-1Hosts-master-Lite-adblock.txt"),
+        GURL("https://raw.githubusercontent.com/badmojr/1Hosts/master/Lite/"
+             "adblock.txt")},
+@@ -218,42 +262,48 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("abpindo.txt"),
+-       EasylistDownloadsUrl("abpindo.txt")},
++       GURL("https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/"
++            "master/subscriptions/abpindo.txt")},
+       {ProjectCopyUrl("abpvn.txt"),
+        "ABPVN List",
+        {"vi"},
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("abpvn.txt"),
+-       EasylistDownloadsUrl("abpvn.txt")},
++       GURL("https://raw.githubusercontent.com/abpvn/abpvn/master/filter/"
++            "abpvn_ublock.txt")},
+       {ProjectCopyUrl("bulgarian_list.txt"),
+        "Bulgarian list",
+        {"bg"},
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("bulgarian_list.txt"),
+-       EasylistDownloadsUrl("bulgarian_list.txt")},
++       GURL("https://stanev.org/abp/adblock_bg.txt")},
+       {ProjectCopyUrl("dandelion_sprouts_nordic_filters.txt"),
+        "Dandelion Sprout's Nordic Filters",
+        {"no", "nb", "nn", "da", "is", "fo", "kl"},
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("dandelion_sprouts_nordic_filters.txt"),
+-       EasylistDownloadsUrl("dandelion_sprouts_nordic_filters.txt")},
++       GURL("https://raw.githubusercontent.com/DandelionSprout/adfilt/master/"
++            "NorwegianExperimentalList%20alternate%20versions/"
++            "NordicFiltersABP-Inclusion.txt")},
+       {ProjectCopyUrl("easylistchina.txt"),
+        "EasyList China",
+        {"zh"},
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("easylistchina.txt"),
+-       EasylistDownloadsUrl("easylistchina.txt")},
++       GURL("https://raw.githubusercontent.com/easylist/easylistchina/master/"
++            "easylistchina.txt")},
+       {ProjectCopyUrl("easylistczechslovak.txt"),
+        "EasyList Czech and Slovak",
+        {"cs", "sk"},
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("easylistczechslovak.txt"),
+-       EasylistDownloadsUrl("easylistczechslovak.txt")},
++       GURL("https://raw.githubusercontent.com/tomasko126/"
++            "easylistczechandslovak/master/filters.txt")},
+       {ProjectCopyUrl("easylistdutch.txt"),
+        "EasyList Dutch",
+        {"nl"},
+@@ -267,21 +317,23 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("easylistgermany.txt"),
+-       EasylistDownloadsUrl("easylistgermany.txt")},
++       GURL("https://easylist.to/easylistgermany/easylistgermany.txt")},
+       {ProjectCopyUrl("israellist.txt"),
+        "EasyList Hebrew",
+        {"he"},
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("israellist.txt"),
+-       EasylistDownloadsUrl("israellist.txt")},
++       GURL("https://raw.githubusercontent.com/easylist/EasyListHebrew/master/"
++            "EasyListHebrew.txt")},
+       {ProjectCopyUrl("hufilter.txt"),
+        "EasyList Hungarian",
+        {"hu"},
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("hufilter.txt"),
+-       EasylistDownloadsUrl("hufilter.txt")},
++       GURL("https://raw.githubusercontent.com/hufilter/hufilter/gh-pages/"
++            "hufilter-ublock.txt")},
+       {ProjectCopyUrl("easylistitaly.txt"),
+        "EasyList Italy",
+        {"it"},
+@@ -295,14 +347,16 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("easylistlithuania.txt"),
+-       EasylistDownloadsUrl("easylistlithuania.txt")},
++       GURL("https://raw.githubusercontent.com/EasyList-Lithuania/"
++            "easylist_lithuania/master/easylistlithuania.txt")},
+       {ProjectCopyUrl("easylistpolish.txt"),
+        "EasyList Polish",
+        {"pl"},
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("easylistpolish.txt"),
+-       EasylistDownloadsUrl("easylistpolish.txt")},
++       GURL("https://raw.githubusercontent.com/MajkiIT/polish-ads-filter/"
++            "master/polish-adblock-filters/adblock.txt")},
+       {ProjectCopyUrl("easylistportuguese.txt"),
+        "EasyList Portuguese",
+        {"pt"},
+@@ -352,35 +406,39 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("latvianlist.txt"),
+-       EasylistDownloadsUrl("latvianlist.txt")},
++       GURL("https://raw.githubusercontent.com/Latvian-List/adblock-latvian/"
++            "master/lists/latvian-list.txt")},
+       {ProjectCopyUrl("liste_ar.txt"),
+        "Liste AR",
+        {"ar"},
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("liste_ar.txt"),
+-       EasylistDownloadsUrl("liste_ar.txt")},
++       GURL("https://raw.githubusercontent.com/easylist/listear/master/"
++            "Liste_AR.txt")},
+       {ProjectCopyUrl("liste_fr.txt"),
+        "Liste FR",
+        {"ar", "fr"},
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("liste_fr.txt"),
+-       EasylistDownloadsUrl("liste_fr.txt")},
++       GURL("https://raw.githubusercontent.com/easylist/listefr/master/"
++            "liste_fr.txt")},
+       {ProjectCopyUrl("rolist.txt"),
+        "ROList",
+        {"ro"},
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("rolist.txt"),
+-       EasylistDownloadsUrl("rolist.txt")},
++       GURL("https://www.zoso.ro/pages/rolist.txt")},
+       {ProjectCopyUrl("ruadlist.txt"),
+        "RuAdList",
+        {"ru", "uk", "uz", "kk"},
+        SubscriptionUiVisibility::Visible,
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("ruadlist.txt"),
+-       EasylistDownloadsUrl("ruadlist.txt")},
++       GURL("https://raw.githubusercontent.com/dimisa-RUAdList/RUAdListCDN/"
++            "main/lists/ruadlist.ubo.min.txt")},
+       {ProjectCopyUrl("turkish-filters.txt"),
+        "Turkish Filters",
+        {"tr"},
+@@ -388,6 +446,33 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+        SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
+        ProjectCopyUrl("turkish-filters.txt"),
+        EasylistDownloadsUrl("turkish-filters.txt")},
++      RegionalList("https://raw.githubusercontent.com/AnXh3L0/blocklist/master/"
++                   "albanian-easylist-addition/Albania.txt",
++                   "Adblock List for Albania", {"sq"}),
++      RegionalList("https://ubo-et.lepik.io/list.txt", "Estonian List", {"et"}),
++      RegionalList("https://raw.githubusercontent.com/"
++                   "finnish-easylist-addition/finnish-easylist-addition/"
++                   "gh-pages/Finland_adb.txt",
++                   "Adblock List for Finland", {"fi"}),
++      RegionalList("https://www.void.gr/kargig/void-gr-filters.txt",
++                   "Greek AdBlock Filter", {"el"}),
++      RegionalList("https://raw.githubusercontent.com/DandelionSprout/adfilt/"
++                   "master/SerboCroatianList.txt",
++                   "Dandelion Sprout's Serbo-Croatian Filters",
++                   {"hr", "sr", "bs"}),
++      RegionalList("https://raw.githubusercontent.com/DeepSpaceHarbor/"
++                   "Macedonian-adBlock-Filters/master/Filters",
++                   "Macedonian adBlock Filters", {"mk"}),
++      RegionalList("https://raw.githubusercontent.com/betterwebleon/"
++                   "slovenian-list/master/filters.txt",
++                   "Slovenian List", {"sl"}),
++      RegionalList("https://raw.githubusercontent.com/lassekongo83/"
++                   "Frellwits-filter-lists/master/Frellwits-Swedish-Filter.txt",
++                   "Frellwit's Swedish Filter", {"sv"}),
++      RegionalList("https://raw.githubusercontent.com/easylist-thailand/"
++                   "easylist-thailand/master/subscription/"
++                   "easylist-thailand.txt",
++                   "EasyList Thailand", {"th"}),
+       {ProjectCopyUrl("fanboy-notifications.txt"),
+        "Fanboy's Notifications Blocking List",
+        {},
+--

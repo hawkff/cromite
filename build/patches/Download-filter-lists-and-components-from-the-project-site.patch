@@ -78,7 +78,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
 diff --git a/components/component_updater/BUILD.gn b/components/component_updater/BUILD.gn
 --- a/components/component_updater/BUILD.gn
 +++ b/components/component_updater/BUILD.gn
-@@ -59,6 +59,7 @@ static_library("component_updater") {
+@@ -53,6 +53,7 @@ static_library("component_updater") {
    deps = [
      "//base",
      "//build:branding_buildflags",

@@ -66,10 +66,8 @@ Cromite uses public lists for adblock that you see in the settings. Please check
 Cromite comes with [JavaScript JIT](https://hacks.mozilla.org/2017/02/a-crash-course-in-just-in-time-jit-compilers/) disabled by default.
 You are free if you prefer to reactivate it via settings.
 
-## Why was AdBlock Plus used rather than uBlock?
-ADB is developed in c++ while uBlock is an extension in javascript. Currently, support for extensions is not active in Android.
-
-ADB in Cromite is enhanced with support for cname uncloaking and blocking even in workers (a unique feature of Cromite). Support for "acceptable ads" has been completely removed.
+## Which ad blocking engine is used?
+Ad blocking runs on adblock-rust, the engine of the Brave browser, built into the browser because Android has no extension support. It reads uBlock Origin's filter syntax and runs uBlock Origin's scriptlets. CNAME uncloaking and blocking in workers stay, and there are no "acceptable ads". See [ADBLOCKING.md](ADBLOCKING.md).
 
 ## Why don't you accept donations?
 I haven't decided yet. I'm giving it a try.

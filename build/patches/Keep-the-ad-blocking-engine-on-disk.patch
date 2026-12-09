@@ -1,0 +1,303 @@
+From: hawkff <109485367+hawkff@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 22:16:50 +0000
+Subject: Keep the ad blocking engine on disk
+
+After each build the engine is stored in the profile directory
+(<configuration>_engine.dat) together with a key of its inputs: the
+browser version, the scriptlet resources, and each list's address,
+version and installation time, or the text of the custom filters. At
+the next start the stored engine is loaded instead of built when the key
+matches, so navigations wait for milliseconds instead of a full build.
+
+adblock-rust stops the browser on an internal error. A build that does
+not finish leaves a marker naming the list installed last. When the
+next build with that list does not finish either, the list is left out
+of the engine until it is updated or removed, so one bad download cannot
+stop the browser at every start.
+
+License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
+
+---
+ .../factories/subscription_service_factory.cc |   4 +-
+ components/adblock/core/subscription/BUILD.gn |   2 +
+ ...filtering_configuration_maintainer_impl.cc | 141 ++++++++++++++++--
+ .../filtering_configuration_maintainer_impl.h |   6 +-
+ .../subscription_persistent_storage_impl.cc   |   6 +-
+ 5 files changed, 146 insertions(+), 13 deletions(-)
+
+diff --git a/components/adblock/content/browser/factories/subscription_service_factory.cc b/components/adblock/content/browser/factories/subscription_service_factory.cc
+--- a/components/adblock/content/browser/factories/subscription_service_factory.cc
++++ b/components/adblock/content/browser/factories/subscription_service_factory.cc
+@@ -153,7 +153,9 @@ MakeFilterConfigurationMaintainer(
+       std::make_unique<PreloadedSubscriptionProviderImpl>(),
+       MakeTaskScheduler(),
+       const_cast<ConversionExecutors*>(conversion_executors),
+-      persistent_metadata, observer, std::string());
++      persistent_metadata, observer, std::string(),
++      context->GetPath().AppendASCII(configuration->GetName() +
++                                     "_engine.dat"));
+   maintainer->InitializeStorage();
+   return maintainer;
+ }
+diff --git a/components/adblock/core/subscription/BUILD.gn b/components/adblock/core/subscription/BUILD.gn
+--- a/components/adblock/core/subscription/BUILD.gn
++++ b/components/adblock/core/subscription/BUILD.gn
+@@ -65,6 +65,8 @@ source_set("subscription") {
+     "//components/adblock/rust:resolver",
+     "//components/adblock/rust:rust_lib",
+     "//components/cromite:static_files_url",
++    "//components/version_info",
++    "//crypto",
+     "//net",
+   ]
+ 
+diff --git a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
+--- a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
++++ b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
+@@ -17,15 +17,24 @@
+ 
+ #include "components/adblock/core/subscription/filtering_configuration_maintainer_impl.h"
+ 
++#include <algorithm>
+ #include <utility>
+ 
++#include "base/containers/span.h"
++#include "base/files/file_util.h"
++#include "base/files/important_file_writer.h"
+ #include "base/functional/bind.h"
+ #include "base/logging.h"
++#include "base/strings/string_number_conversions.h"
++#include "base/strings/string_split.h"
+ #include "base/strings/string_util.h"
+ #include "base/task/thread_pool.h"
+ #include "base/trace_event/common/trace_event_common.h"
+ #include "base/trace_event/trace_event.h"
++#include "components/adblock/core/common/adblock_constants.h"
+ #include "components/adblock/core/subscription/subscription_collection_impl.h"
++#include "components/version_info/version_info.h"
++#include "crypto/sha2.h"
+ 
+ // TODO(mpawlowski): Remove in DPD-1154. This class should not need to know
+ // anything about particular subscriptions, it should be generic.
+@@ -41,18 +50,128 @@ std::string CreateDomainAllowlistingFilter(const std::string& domain) {
+   return "@@||" + base::ToLowerASCII(domain) +
+          "^$document,domain=" + base::ToLowerASCII(domain);
+ }
+-scoped_refptr<AdblockRustEngine> BuildEngine(
++// Identifies the inputs of an engine build: the browser version (adblock-rust
++// gives no guarantee that its serialized format survives an update), the
++// scriptlet resources, and each list's address, version and installation
++// time, or the text of the custom filters.
++std::string EngineCacheKey(
++    const std::vector<scoped_refptr<InstalledSubscription>>& subscriptions,
++    std::string_view scriptlet_resources_json) {
++  std::string key_source(version_info::GetVersionNumber());
++  key_source += '\n';
++  key_source += crypto::SHA256HashString(scriptlet_resources_json);
++  for (const auto& subscription : subscriptions) {
++    key_source += '\n';
++    key_source += subscription->GetSourceUrl().spec();
++    key_source += ' ';
++    key_source += subscription->GetCurrentVersion();
++    key_source += ' ';
++    key_source += base::NumberToString(
++        subscription->GetInstallationTime().InMillisecondsSinceUnixEpoch());
++    if (subscription->GetSourceUrl() == CustomFiltersUrl()) {
++      key_source += ' ';
++      key_source += crypto::SHA256HashString(subscription->GetFilterText());
++    }
++  }
++  return base::HexEncode(crypto::SHA256HashString(key_source));
++}
++
++// A list is identified by its address and installation time, so that a
++// list set aside after a crash is tried again once it is updated.
++std::string ListIdentity(const InstalledSubscription& subscription) {
++  return subscription.GetSourceUrl().spec() + " " +
++         base::NumberToString(
++             subscription.GetInstallationTime().InMillisecondsSinceUnixEpoch());
++}
++
++scoped_refptr<AdblockRustEngine> LoadOrBuildEngine(
+     std::vector<scoped_refptr<InstalledSubscription>> subscriptions,
+-    std::string scriptlet_resources_json) {
+-  TRACE_EVENT0("eyeo", "BuildAdblockRustEngine");
++    std::string scriptlet_resources_json,
++    base::FilePath cache_path) {
++  TRACE_EVENT0("eyeo", "LoadOrBuildAdblockRustEngine");
++  // adblock-rust aborts the browser on a panic. A build that never finished
++  // leaves `building_marker` behind, naming the list installed last. The
++  // process may also have been stopped by the system, so the list becomes a
++  // suspect first, and is set aside, until it is updated or removed, when a
++  // second build with it does not finish either.
++  const base::FilePath building_marker =
++      cache_path.AddExtensionASCII("building");
++  const base::FilePath suspect_marker = cache_path.AddExtensionASCII("suspect");
++  const base::FilePath set_aside_marker =
++      cache_path.AddExtensionASCII("set-aside");
++  std::string unfinished;
++  if (base::ReadFileToString(building_marker, &unfinished)) {
++    std::string suspect;
++    if (base::ReadFileToString(suspect_marker, &suspect) &&
++        suspect == unfinished) {
++      base::WriteFile(set_aside_marker, unfinished);
++      base::DeleteFile(suspect_marker);
++    } else {
++      base::WriteFile(suspect_marker, unfinished);
++    }
++    base::DeleteFile(building_marker);
++  }
++  std::string set_aside;
++  if (base::ReadFileToString(set_aside_marker, &set_aside)) {
++    const size_t erased = std::erase_if(
++        subscriptions, [&](const scoped_refptr<InstalledSubscription>& s) {
++          return ListIdentity(*s) == set_aside;
++        });
++    if (erased) {
++      LOG(WARNING) << "[eyeo] A filter list is left out because building "
++                      "the engine with it stopped the browser: "
++                   << set_aside;
++    } else {
++      base::DeleteFile(set_aside_marker);
++    }
++  }
++
++  // Lists arrive in download order but are read back from storage by
++  // address; the same order keeps the key the same.
++  std::ranges::sort(subscriptions, [](const auto& a, const auto& b) {
++    return a->GetSourceUrl() < b->GetSourceUrl();
++  });
++  const std::string key =
++      EngineCacheKey(subscriptions, scriptlet_resources_json);
++  std::string cache;
++  if (base::ReadFileToString(cache_path, &cache) &&
++      base::StartsWith(cache, key + "\n")) {
++    scoped_refptr<AdblockRustEngine> engine = AdblockRustEngine::Deserialize(
++        base::as_byte_span(cache).subspan(key.size() + 1),
++        scriptlet_resources_json);
++    if (engine) {
++      return engine;
++    }
++  }
++  cache.clear();
++
+   std::vector<AdblockRustEngine::FilterList> lists;
+   lists.reserve(subscriptions.size());
++  const InstalledSubscription* newest = nullptr;
+   for (const auto& subscription : subscriptions) {
+     lists.push_back({subscription->GetFilterText(),
+                      config::GetScriptletPermissions(
+                          subscription->GetSourceUrl())});
++    if (!newest || subscription->GetInstallationTime() >
++                       newest->GetInstallationTime()) {
++      newest = subscription.get();
++    }
++  }
++  if (newest) {
++    base::WriteFile(building_marker, ListIdentity(*newest));
++  }
++  scoped_refptr<AdblockRustEngine> engine =
++      AdblockRustEngine::Build(lists, scriptlet_resources_json);
++  base::DeleteFile(building_marker);
++  base::DeleteFile(suspect_marker);
++
++  std::vector<uint8_t> serialized = engine->Serialize();
++  std::string data = key + "\n";
++  data.append(serialized.begin(), serialized.end());
++  if (!base::ImportantFileWriter::WriteFileAtomically(cache_path, data)) {
++    LOG(WARNING) << "[eyeo] Could not store the ad blocking engine";
+   }
+-  return AdblockRustEngine::Build(lists, scriptlet_resources_json);
++  return engine;
+ }
+ 
+ }  // namespace
+@@ -88,7 +207,8 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
+     ConversionExecutors* conversion_executor,
+     SubscriptionPersistentMetadata* persistent_metadata,
+     SubscriptionUpdatedCallback subscription_updated_callback,
+-    std::string scriptlet_resources_json)
++    std::string scriptlet_resources_json,
++    base::FilePath engine_cache_path)
+     : configuration_(std::move(configuration)),
+       storage_(std::move(storage)),
+       downloader_(std::move(downloader)),
+@@ -99,7 +219,8 @@ FilteringConfigurationMaintainerImpl::FilteringConfigurationMaintainerImpl(
+       conversion_executor_(conversion_executor),
+       persistent_metadata_(persistent_metadata),
+       subscription_updated_callback_(std::move(subscription_updated_callback)),
+-      scriptlet_resources_json_(std::move(scriptlet_resources_json)) {
++      scriptlet_resources_json_(std::move(scriptlet_resources_json)),
++      engine_cache_path_(std::move(engine_cache_path)) {
+   DCHECK(configuration_->IsEnabled())
+       << "Disabled configurations should not be maintained";
+   configuration_->AddObserver(this);
+@@ -548,9 +669,11 @@ void FilteringConfigurationMaintainerImpl::RebuildEngine() {
+       preloaded_subscription_provider_->GetCurrentPreloadedSubscriptions(),
+       std::back_inserter(subscriptions));
+   base::ThreadPool::PostTaskAndReplyWithResult(
+-      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
+-      base::BindOnce(&BuildEngine, std::move(subscriptions),
+-                     scriptlet_resources_json_),
++      FROM_HERE,
++      {base::MayBlock(), base::TaskPriority::USER_VISIBLE,
++       base::TaskShutdownBehavior::SKIP_ON_SHUTDOWN},
++      base::BindOnce(&LoadOrBuildEngine, std::move(subscriptions),
++                     scriptlet_resources_json_, engine_cache_path_),
+       base::BindOnce(&FilteringConfigurationMaintainerImpl::OnEngineBuilt,
+                      weak_ptr_factory_.GetWeakPtr()));
+ }
+diff --git a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.h b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.h
+--- a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.h
++++ b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.h
+@@ -18,6 +18,7 @@
+ #ifndef COMPONENTS_ADBLOCK_CORE_SUBSCRIPTION_FILTERING_CONFIGURATION_MAINTAINER_IMPL_H_
+ #define COMPONENTS_ADBLOCK_CORE_SUBSCRIPTION_FILTERING_CONFIGURATION_MAINTAINER_IMPL_H_
+ 
++#include "base/files/file_path.h"
+ #include "base/functional/callback.h"
+ #include "base/functional/callback_forward.h"
+ #include "base/memory/raw_ptr.h"
+@@ -53,7 +54,8 @@ class FilteringConfigurationMaintainerImpl
+       ConversionExecutors* conversion_executor,
+       SubscriptionPersistentMetadata* persistent_metadata,
+       SubscriptionUpdatedCallback subscription_updated_callback,
+-      std::string scriptlet_resources_json);
++      std::string scriptlet_resources_json,
++      base::FilePath engine_cache_path);
+   ~FilteringConfigurationMaintainerImpl() override;
+ 
+   std::unique_ptr<SubscriptionCollection> GetSubscriptionCollection()
+@@ -130,6 +132,8 @@ class FilteringConfigurationMaintainerImpl
+   std::vector<scoped_refptr<InstalledSubscription>> current_state_;
+   scoped_refptr<InstalledSubscription> custom_filters_;
+   const std::string scriptlet_resources_json_;
++  // The last engine built, serialized, with the key of its inputs.
++  const base::FilePath engine_cache_path_;
+   // Null until the first build has finished.
+   scoped_refptr<AdblockRustEngine> engine_;
+   bool engine_build_in_progress_ = false;
+diff --git a/components/adblock/core/subscription/subscription_persistent_storage_impl.cc b/components/adblock/core/subscription/subscription_persistent_storage_impl.cc
+--- a/components/adblock/core/subscription/subscription_persistent_storage_impl.cc
++++ b/components/adblock/core/subscription/subscription_persistent_storage_impl.cc
+@@ -221,7 +221,10 @@ void SubscriptionPersistentStorageImpl::SubscriptionStored(
+   }
+ 
+   const auto url = UrlFromFlatbufferData(*storage_result.first);
+-  const auto last_installation_time = base::Time::Now();
++  // The same time as the one read back at the next start.
++  persistent_metadata_->SetLastInstallationTime(url);
++  const auto last_installation_time =
++      persistent_metadata_->GetLastInstallationTime(url);
+   auto installed_subscription = base::MakeRefCounted<InstalledSubscriptionImpl>(
+       std::move(storage_result.first),
+       persistent_metadata_->IsAutoInstalled(url)
+@@ -229,7 +232,6 @@ void SubscriptionPersistentStorageImpl::SubscriptionStored(
+           : Subscription::InstallationState::Installed,
+       last_installation_time);
+   persistent_metadata_->IncrementDownloadSuccessCount(url);
+-  persistent_metadata_->SetLastInstallationTime(url);
+   persistent_metadata_->SetExpirationInterval(
+       url, installed_subscription->GetExpirationInterval());
+   const auto parsed_version = installed_subscription->GetCurrentVersion();
+--

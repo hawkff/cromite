@@ -280,7 +280,7 @@ diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_brows
  #include "components/color/color_mixers.h"
  #include "components/device_event_log/device_event_log.h"
  #include "components/embedder_support/origin_trials/component_updater_utils.h"
-@@ -1938,8 +1943,11 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
+@@ -1935,8 +1940,11 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
    // Register WebUI configs before profile creation, so that profile-level
    // prewarming has access to registered WebUI data sources. Also login manager
    // on CrOS is called inside `PostProfileInit()`.

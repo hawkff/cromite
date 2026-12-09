@@ -123,7 +123,7 @@ diff --git a/chrome/browser/component_updater/registration.cc b/chrome/browser/c
 diff --git a/chrome/browser/flags/BUILD.gn b/chrome/browser/flags/BUILD.gn
 --- a/chrome/browser/flags/BUILD.gn
 +++ b/chrome/browser/flags/BUILD.gn
-@@ -83,6 +83,7 @@ static_library("flags_android") {
+@@ -80,6 +80,7 @@ static_library("flags_android") {
      ":jni_headers",
      "//base",
      "//chrome/browser:browser_process",

@@ -47,7 +47,7 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/java/res/xml/main_preferences.xml
 --- a/chrome/android/java/res/xml/main_preferences.xml
 +++ b/chrome/android/java/res/xml/main_preferences.xml
-@@ -95,12 +95,6 @@ found in the LICENSE file.
+@@ -90,12 +90,6 @@ found in the LICENSE file.
          android:key="on_startup"
          android:order="24"
          android:title="@string/on_startup_title" />
@@ -133,7 +133,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/Settin
  import org.chromium.chrome.browser.init.ActivityLifecycleDispatcherImpl;
  import org.chromium.chrome.browser.init.ChromeBrowserInitializer;
  import org.chromium.chrome.browser.lifetime.ApplicationLifetime;
-@@ -648,10 +647,6 @@ public class SettingsActivity extends ChromeBaseAppCompatActivity
+@@ -646,10 +645,6 @@ public class SettingsActivity extends ChromeBaseAppCompatActivity
      @Override
      protected void onStart() {
          super.onStart();

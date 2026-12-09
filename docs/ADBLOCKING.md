@@ -1,40 +1,70 @@
-# Cromite AdBlock engine
+# Ad blocking
 
-## Modified version of Adblock plus integrated in cromite
+## Engine
 
-Cromite uses a modified version of adblock plus.
+Ad blocking runs on [adblock-rust](https://github.com/brave/adblock-rust),
+the filter engine of the Brave browser. It reads the filter syntax of uBlock
+Origin and Adblock Plus lists and supports:
+- network rules, including `$redirect` to built-in replacement resources;
+- element hiding, generic and per site, and procedural element hiding;
+- scriptlets: small scripts that filter lists run on a page to remove ads and
+  pop-ups that blocking alone misses.
 
-Some adblock plus rules cannot be used:
-- removed support for header and csp filter option
-- removed support for json-override, simulate-event-poc, simulate-mouse-event snippets
-- allowed the use of override-property-read by eliminating the possibility of specifying a number as an argument (except 0 and 1)
-- removed support for sitekey
+The scriptlets and replacement resources are built into the browser, taken
+from uBlock Origin. A filter list can only call them; it cannot add code of
+its own. uBlock Origin's trusted scriptlets, which can set cookies and
+storage or rewrite responses, run only from uBlock Origin's own lists. The
+setting "Let filter lists fix pages with
+scripts" turns all scriptlets off.
 
-Some improvements have been included:
-- Added dns CNAME support
-- Block of WebSockets and WebTransport urls
-- Block of service workers fetchs
+The engine is kept on disk and rebuilt only when a list changes.
 
-All default filters are downloaded from https://hawkff.github.io/cromite/filters/. The lists there are unmodified copies of the publishers' lists, and [SOURCES.txt](https://hawkff.github.io/cromite/filters/SOURCES.txt) names the origin of each one. The Cromite experimental filters are [tools/filters/experimental-cromite-filters.txt](../tools/filters/experimental-cromite-filters.txt) from this repository. You can enter your lists via the settings: http url redirection is prohibited.
+Some filter options are not supported:
+- `$header` and `$sitekey`;
+- Adblock Plus snippets (`#$#` rules).
 
-### Update mechanism
+The browser also checks the canonical name (CNAME) of a host against the
+lists, and filters WebSocket and WebTransport connections and requests made by
+service workers.
 
-The Cromite AdBlock Update Service downloads the filters after the first start and checks for updates about every 12 hours. It downloads a list again when the list's own expiry time has passed, which each list sets between one hour and 14 days. The requests carry no cookies. Turning off "Enable Adblock Plus" in the settings stops them.
+## Default lists
 
-GitHub Pages serves the default filters, so GitHub receives the requesting IP address and the request headers, including the user agent. The project gets no access logs. See the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+A new profile starts with these lists, each downloaded from its publisher:
+- uBlock filters, with Badware risks, Privacy, Unbreak, Quick fixes, Resource
+  abuse, Link shorteners and Cookie Notices;
+- EasyList and EasyPrivacy;
+- Online Malicious URL Blocklist (URLhaus);
+- Peter Lowe's Ad and tracking server list;
+- EasyList Cookie Notices and Fanboy's Mobile Notifications List;
+- Brave First Party Filters, Brave First Party Regional Filters and Brave's
+  cookie notice lists;
+- 1Hosts Lite;
+- the regional lists for the device language.
 
-## Legacy bromite adblock engine
+More lists, including the HaGeZi lists, are available in Settings > Ad
+blocking > Filter lists. You can add your own lists by address and write your
+own rules: http URL redirection is not allowed.
 
-Since v77 Bromite uses [Chromium subresource filter](https://github.com/chromium/chromium/tree/master/components/subresource_filter).
+## Updates
 
-This engine does not currently support CSS rules; as a result some sites will show ads.
+The browser downloads the lists after the first start and checks for updates
+about every 12 hours. It downloads a list again when the list's own expiry
+time has passed, which each list sets between one hour and 14 days. The
+requests carry no cookies. Turning off "Block ads" in the settings stops them.
 
-In cromite it is disabled by default.
+Each request goes to the list's publisher, which receives the IP address and
+the request headers, including the user agent:
+- GitHub (`ublockorigin.github.io`, `raw.githubusercontent.com`), with
+  `ublockorigin.pages.dev` as uBlock Origin's second address;
+- `easylist.to`;
+- GitLab Pages (`malware-filter.gitlab.io`);
+- `pgl.yoyo.org`;
+- `secure.fanboy.co.nz`;
+- for some regional lists, their publisher's own site or eyeo's
+  `easylist-downloads.adblockplus.org`.
 
-### Update mechanism
-
-The Bromite AdBlock Update Service checks at startup (after 5 seconds) and periodically (every week) if new filters are published.
-
-### Original Bromite AdBlock engine
-The ad-blocking engine of Bromite till v76 was an improved version of the original engine of [NoChromo](https://forum.xda-developers.com/android/apps-games/app-nochromo-w)
-
+When the first download of a list cannot reach its publisher, the browser
+uses a copy from https://hawkff.github.io/cromite/filters/, served by GitHub
+Pages. See the
+[GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+The project gets no access logs.

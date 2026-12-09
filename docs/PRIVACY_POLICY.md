@@ -7,7 +7,7 @@ This document describes the features in Cromite that communicate with third-part
 
 -	Download of selected adblock subscription (enabled by default)
 <br>Cromite checks the subscriptions selected in the adblock section about every 12 hours and downloads a list again when its own expiry time has passed.
-By default, some subscriptions are automatically selected. Cromite downloads them from https://hawkff.github.io/cromite/filters/, which serves unmodified copies of public lists such as EasyList.
+By default, some subscriptions are automatically selected. Cromite downloads each list from its publisher, such as uBlock Origin's GitHub site or easylist.to; [ADBLOCKING.md](ADBLOCKING.md#updates) lists them. When the first download of a list cannot reach its publisher, Cromite uses a copy from https://hawkff.github.io/cromite/filters/, which serves unmodified copies of public lists.
 
 -	Download of the fonts pack for fingerprinting protection (enabled by default)
 <br>Cromite downloads the fonts pack once per installation from https://hawkff.github.io/cromite/components/.

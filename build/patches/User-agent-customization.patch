@@ -65,7 +65,7 @@ diff --git a/base/base_switches.h b/base/base_switches.h
 diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_java_resources.gni
 --- a/chrome/android/chrome_java_resources.gni
 +++ b/chrome/android/chrome_java_resources.gni
-@@ -690,6 +690,8 @@ chrome_java_resources = [
+@@ -688,6 +688,8 @@ chrome_java_resources = [
    "java/res/xml/tracing_preferences.xml",
    "java/res/xml/unified_account_settings_preferences.xml",
    "java/res/xml/universal_opt_out_preferences.xml",
@@ -200,7 +200,7 @@ new file mode 100644
 diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/java/res/xml/main_preferences.xml
 --- a/chrome/android/java/res/xml/main_preferences.xml
 +++ b/chrome/android/java/res/xml/main_preferences.xml
-@@ -110,6 +110,11 @@ found in the LICENSE file.
+@@ -105,6 +105,11 @@ found in the LICENSE file.
          android:key="content_settings"
          android:order="27"
          android:title="@string/prefs_site_settings"/>
@@ -993,8 +993,8 @@ diff --git a/chrome/browser/ui/android/desktop_site/java/src/org/chromium/chrome
 diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chrome/browser/ui/android/strings/android_chrome_strings.grd
 --- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
 +++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
-@@ -260,6 +260,32 @@ CHAR_LIMIT guidelines:
-         Visit help page
+@@ -246,6 +246,32 @@ CHAR_LIMIT guidelines:
+         Delete
        </message>
  
 +      <!-- User Agent settings -->
