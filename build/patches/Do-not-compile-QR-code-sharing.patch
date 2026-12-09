@@ -51,7 +51,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedAct
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuPopulator.java b/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuPopulator.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuPopulator.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuPopulator.java
-@@ -81,7 +81,6 @@ import org.chromium.chrome.browser.share.ShareDelegate.ShareOrigin;
+@@ -82,7 +82,6 @@ import org.chromium.chrome.browser.share.ShareDelegate.ShareOrigin;
  import org.chromium.chrome.browser.share.ShareHelper;
  import org.chromium.chrome.browser.share.ShareUtils;
  import org.chromium.chrome.browser.share.link_to_text.LinkToTextHelper;
@@ -59,7 +59,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/Chr
  import org.chromium.chrome.browser.share.send_tab_to_self.SendTabToSelfAndroidBridge;
  import org.chromium.chrome.browser.tab.Tab;
  import org.chromium.chrome.browser.tab.TabContextMenuItemDelegate;
-@@ -1248,17 +1247,6 @@ public class ChromeContextMenuPopulator implements ContextMenuPopulator {
+@@ -1271,17 +1270,6 @@ public class ChromeContextMenuPopulator implements ContextMenuPopulator {
              if (tab != null) {
                  TranslateBridge.translateTabWhenReady(tab);
              }
@@ -80,7 +80,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/Chr
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java b/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
-@@ -153,7 +153,6 @@ import org.chromium.chrome.browser.recent_tabs.RestoreTabsFeatureHelper;
+@@ -154,7 +154,6 @@ import org.chromium.chrome.browser.recent_tabs.RestoreTabsFeatureHelper;
  import org.chromium.chrome.browser.searchwidget.SearchActivityUtils;
  import org.chromium.chrome.browser.share.ShareDelegate;
  import org.chromium.chrome.browser.share.ShareDelegate.ShareOrigin;
@@ -88,7 +88,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordi
  import org.chromium.chrome.browser.share.scroll_capture.ScrollCaptureManager;
  import org.chromium.chrome.browser.signin.SigninAndHistorySyncActivityLauncherImpl;
  import org.chromium.chrome.browser.signin.WebSigninRedirectCoordinator;
-@@ -935,9 +934,7 @@ public class RootUiCoordinator
+@@ -936,9 +935,7 @@ public class RootUiCoordinator
      }
  
      public void onAttachFragment(Fragment fragment) {

@@ -52,7 +52,7 @@ diff --git a/chrome/android/BUILD.gn b/chrome/android/BUILD.gn
  
  import("//build/config/android/config.gni")
  import("//build/config/cronet/config.gni")
-@@ -614,6 +617,7 @@ if (_is_default_toolchain) {
+@@ -618,6 +621,7 @@ if (_is_default_toolchain) {
        "//chrome/browser/xsurface:java",
        "//chrome/browser/xsurface_provider:dependency_provider_impl_java",
        "//chrome/browser/xsurface_provider:java",
@@ -60,7 +60,7 @@ diff --git a/chrome/android/BUILD.gn b/chrome/android/BUILD.gn
        "//components/android_autofill/browser:java",
        "//components/autofill/android:autofill_features_java",
        "//components/autofill/android:autofill_java",
-@@ -1613,6 +1617,7 @@ if (_is_default_toolchain) {
+@@ -1617,6 +1621,7 @@ if (_is_default_toolchain) {
        "//chrome/test/data/translate/",
        "//chrome/test/data/webauthn/",
        "//chrome/test/media_router/resources/",
@@ -68,7 +68,7 @@ diff --git a/chrome/android/BUILD.gn b/chrome/android/BUILD.gn
        "//components/test/data/autofill/",
        "//components/test/data/payments/",
        "//content/test/data/browsing_data/",
-@@ -2962,6 +2967,11 @@ if (_is_default_toolchain) {
+@@ -2970,6 +2975,11 @@ if (_is_default_toolchain) {
        ]
      }
  
@@ -80,7 +80,7 @@ diff --git a/chrome/android/BUILD.gn b/chrome/android/BUILD.gn
      # Used for testing only, should not be shipped to end users.
      if (enable_offline_pages_harness) {
        sources += [ "java/src/org/chromium/chrome/browser/offlinepages/evaluation/OfflinePageEvaluationBridge.java" ]
-@@ -3057,6 +3067,7 @@ if (_is_default_toolchain) {
+@@ -3065,6 +3075,7 @@ if (_is_default_toolchain) {
        "//chrome/browser/ui/android/webid:jni_headers",
        "//chrome/browser/util:jni_headers",
        "//chrome/browser/webauthn/android:jni_headers",

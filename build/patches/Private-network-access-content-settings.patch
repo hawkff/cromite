@@ -25,7 +25,7 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
-@@ -4226,6 +4226,31 @@ bool ShouldPromptOnMultipleMatchingCertificates(const Profile* profile) {
+@@ -4240,6 +4240,31 @@ bool ShouldPromptOnMultipleMatchingCertificates(const Profile* profile) {
    return false;
  }
  
@@ -57,7 +57,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  }  // namespace
  
  base::OnceClosure ChromeContentBrowserClient::SelectClientCertificate(
-@@ -8497,12 +8522,17 @@ content::ContentBrowserClient::LocalNetworkAccessRequestPolicyOverride
+@@ -8523,12 +8548,17 @@ content::ContentBrowserClient::LocalNetworkAccessRequestPolicyOverride
  ChromeContentBrowserClient::ShouldOverrideLocalNetworkAccessRequestPolicy(
      content::BrowserContext* browser_context,
      const url::Origin& origin) {

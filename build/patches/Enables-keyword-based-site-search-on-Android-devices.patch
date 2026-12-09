@@ -14,7 +14,7 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarMediator.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarMediator.java
 --- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarMediator.java
 +++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarMediator.java
-@@ -86,11 +86,11 @@ class UrlBarMediator implements UrlBarTextContextMenuDelegate {
+@@ -91,11 +91,11 @@ class UrlBarMediator implements UrlBarTextContextMenuDelegate {
          mModel.set(UrlBarProperties.TEXT_CHANGE_LISTENER, this::onTextChanged);
          mModel.set(UrlBarProperties.RICH_TEXT_CHANGE_LISTENER, this::onRichTextChanged);
          mModel.set(UrlBarProperties.SHOW_HINT_TEXT, true);
@@ -34,7 +34,7 @@ diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/brow
 diff --git a/components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java b/components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java
 --- a/components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java
 +++ b/components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java
-@@ -140,7 +140,7 @@ public class OmniboxFeatures {
+@@ -146,7 +146,7 @@ public class OmniboxFeatures {
              newFlag(OmniboxFeatureList.POST_DELAYED_TASK_FOCUS_TAB, FeatureState.ENABLED_IN_PROD);
  
      public static final CachedFlag sOmniboxSiteSearch =

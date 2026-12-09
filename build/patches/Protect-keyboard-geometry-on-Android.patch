@@ -2735,7 +2735,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabWebConte
 diff --git a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 --- a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 +++ b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
-@@ -1854,7 +1854,7 @@ public abstract class ChromeFeatureList {
+@@ -1855,7 +1855,7 @@ public abstract class ChromeFeatureList {
      public static final MutableFlagWithSafeDefault sBookmarksBarNTP =
              newMutableFlagWithSafeDefault(BOOKMARKS_BAR_NTP, false);
      public static final MutableFlagWithSafeDefault sBrowserControlsEarlyResize =
@@ -3747,7 +3747,7 @@ diff --git a/third_party/blink/renderer/core/frame/web_frame_widget_impl.cc b/th
  }
  
  void WebFrameWidgetImpl::EnableDeviceEmulation(
-@@ -5427,6 +5471,162 @@ void WebFrameWidgetImpl::ScrollFocusedEditableNodeIntoView() {
+@@ -5430,6 +5474,162 @@ void WebFrameWidgetImpl::ScrollFocusedEditableNodeIntoView() {
    local_frame->ScrollFocusedEditableElementIntoView();
  }
  
@@ -3949,7 +3949,7 @@ diff --git a/third_party/blink/renderer/core/frame/web_frame_widget_impl.h b/thi
   protected:
    // WidgetBaseClient overrides:
    void ScheduleAnimation(cc::BeginMainFrameReason, bool urgent) override;
-@@ -1047,6 +1058,10 @@ class CORE_EXPORT WebFrameWidgetImpl
+@@ -1048,6 +1059,10 @@ class CORE_EXPORT WebFrameWidgetImpl
        mojom::blink::SelectionMenuBehavior behavior) override;
    void MoveRangeSelectionExtent(const gfx::Point& extent_in_dips) override;
    void ScrollFocusedEditableNodeIntoView() override;
@@ -3960,7 +3960,7 @@ diff --git a/third_party/blink/renderer/core/frame/web_frame_widget_impl.h b/thi
    void WaitForPageScaleAnimationForTesting(
        WaitForPageScaleAnimationForTestingCallback callback) override;
    void MoveCaret(const gfx::Point& point_in_dips) override;
-@@ -1157,6 +1172,28 @@ class CORE_EXPORT WebFrameWidgetImpl
+@@ -1158,6 +1173,28 @@ class CORE_EXPORT WebFrameWidgetImpl
    // associated `WebView`.
    Element* FocusedElement() const;
  
@@ -3989,7 +3989,7 @@ diff --git a/third_party/blink/renderer/core/frame/web_frame_widget_impl.h b/thi
    gfx::Rect GetAbsoluteCaretBounds();
  
    // Perform a hit test for a point relative to the root frame of the page.
-@@ -1428,6 +1465,28 @@ class CORE_EXPORT WebFrameWidgetImpl
+@@ -1429,6 +1466,28 @@ class CORE_EXPORT WebFrameWidgetImpl
    WaitForPageScaleAnimationForTestingCallback
        page_scale_animation_for_testing_callback_;
  

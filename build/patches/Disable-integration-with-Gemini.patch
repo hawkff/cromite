@@ -190,7 +190,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/Tab
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
-@@ -1662,15 +1662,7 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+@@ -1689,15 +1689,7 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
              }
          }
  
@@ -218,7 +218,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/Tab
  import org.chromium.chrome.browser.glic.GlicMetrics;
  import org.chromium.chrome.browser.glic.GlicPrefNames;
  import org.chromium.chrome.browser.glic.GlicUtils;
-@@ -3520,13 +3519,7 @@ public class TabbedRootUiCoordinator extends RootUiCoordinator {
+@@ -3521,13 +3520,7 @@ public class TabbedRootUiCoordinator extends RootUiCoordinator {
              return true;
          }
  
@@ -259,7 +259,7 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 diff --git a/chrome/browser/actor/BUILD.gn b/chrome/browser/actor/BUILD.gn
 --- a/chrome/browser/actor/BUILD.gn
 +++ b/chrome/browser/actor/BUILD.gn
-@@ -638,10 +638,7 @@ source_set("browser_tests") {
+@@ -645,10 +645,7 @@ source_set("browser_tests") {
      "//chrome/browser/affiliations",
      "//chrome/browser/autofill/actor",
      "//chrome/browser/bookmarks",
@@ -395,7 +395,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  #if BUILDFLAG(IS_MAC)
  constexpr char kSecurePaymentConfirmationKeychainAccessGroup[] =
      MAC_TEAM_IDENTIFIER_STRING "." MAC_BUNDLE_IDENTIFIER_STRING
-@@ -9709,6 +9707,7 @@ void ChromeContentBrowserClient::BindAIManager(
+@@ -9735,6 +9733,7 @@ void ChromeContentBrowserClient::BindAIManager(
      base::SupportsUserData* context_user_data,
      content::RenderFrameHost* rfh,
      mojo::PendingReceiver<blink::mojom::AIManager> receiver) {
@@ -403,7 +403,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
    if (!context_user_data->GetUserData(kAIManagerUserDataKey)) {
      context_user_data->SetUserData(
          kAIManagerUserDataKey,
-@@ -9718,6 +9717,7 @@ void ChromeContentBrowserClient::BindAIManager(
+@@ -9744,6 +9743,7 @@ void ChromeContentBrowserClient::BindAIManager(
    AIManager* ai_manager = static_cast<AIManager*>(
        context_user_data->GetUserData(kAIManagerUserDataKey));
    ai_manager->AddReceiver(std::move(receiver));
@@ -459,7 +459,7 @@ diff --git a/chrome/browser/extensions/api/glic_private/glic_private_api.cc b/ch
 diff --git a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 --- a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 +++ b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
-@@ -1348,8 +1348,9 @@ public abstract class ChromeFeatureList {
+@@ -1349,8 +1349,9 @@ public abstract class ChromeFeatureList {
                      GESTURE_USER_EDUCATION_BACK_SWIPE,
                      /* defaultValue= */ false,
                      /* defaultValueInTests= */ true);
@@ -474,7 +474,7 @@ diff --git a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/f
 diff --git a/chrome/browser/glic/public/glic_enabling.cc b/chrome/browser/glic/public/glic_enabling.cc
 --- a/chrome/browser/glic/public/glic_enabling.cc
 +++ b/chrome/browser/glic/public/glic_enabling.cc
-@@ -658,18 +658,15 @@ GlicEnabling::ProfileEnablement ComputeProfileEnablement(
+@@ -634,18 +634,15 @@ GlicEnabling::ProfileEnablement ComputeProfileEnablement(
        g_browser_process->GetFeatures()->glic_global_enabling();
  
    result.feature_flag_enabled = base::FeatureList::IsEnabled(features::kGlic);
@@ -502,7 +502,7 @@ diff --git a/chrome/browser/glic/public/glic_enabling.cc b/chrome/browser/glic/p
  
    // The global criteria are shared by all providers. There is no
    // `features::kGeic` check for Gemini Enterprise here: a profile is only
-@@ -1063,6 +1060,7 @@ bool GlicEnabling::IsLikelyDogfoodClient() {
+@@ -1039,6 +1036,7 @@ bool GlicEnabling::IsLikelyDogfoodClient() {
  
  // static
  bool GlicEnabling::IsProfileEligible(Profile* profile) {
@@ -510,7 +510,7 @@ diff --git a/chrome/browser/glic/public/glic_enabling.cc b/chrome/browser/glic/p
    if (g_bypass_enablement_checks_for_testing) {
      return true;
    }
-@@ -1140,6 +1138,7 @@ void GlicEnabling::RecordProfileIneligibilityMetricsAtStartup(
+@@ -1116,6 +1114,7 @@ void GlicEnabling::RecordProfileIneligibilityMetricsAtStartup(
  
  // static
  bool GlicEnabling::IsEnabledForProfile(Profile* profile) {

@@ -229,7 +229,7 @@ diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_brows
 diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
-@@ -3264,7 +3264,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
+@@ -3278,7 +3278,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
          switches::kForceAppMode,
  #endif
          switches::kForceUIDirection,
@@ -237,7 +237,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
          switches::kJavaScriptHarmony,
          switches::kEnableExperimentalWebAssemblyFeatures,
          embedder_support::kOriginTrialDisabledFeatures,
-@@ -6200,7 +6199,8 @@ GetClientDataHeader(content::FrameTreeNodeId frame_tree_node_id) {
+@@ -6214,7 +6213,8 @@ GetClientDataHeader(content::FrameTreeNodeId frame_tree_node_id) {
  }
  #endif
  
@@ -247,7 +247,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  #if BUILDFLAG(IS_ANDROID)
      const std::string& client_data_header,
  #endif
-@@ -6247,7 +6247,7 @@ std::unique_ptr<blink::URLLoaderThrottle> CreateGoogleURLLoaderThrottle(
+@@ -6261,7 +6261,7 @@ std::unique_ptr<blink::URLLoaderThrottle> CreateGoogleURLLoaderThrottle(
        std::move(bound_session_request_throttled_handler),
  #endif
        std::move(dynamic_params));
@@ -256,7 +256,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  
  std::vector<std::unique_ptr<blink::URLLoaderThrottle>>
  ChromeContentBrowserClient::CreateURLLoaderThrottles(
-@@ -6310,15 +6310,6 @@ ChromeContentBrowserClient::CreateURLLoaderThrottles(
+@@ -6324,15 +6324,6 @@ ChromeContentBrowserClient::CreateURLLoaderThrottles(
        GetClientDataHeader(frame_tree_node_id);
  #endif
  
@@ -272,7 +272,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
    {
      auto* factory =
          ProtocolHandlerRegistryFactory::GetForBrowserContext(browser_context);
-@@ -6397,26 +6388,11 @@ ChromeContentBrowserClient::CreateURLLoaderThrottlesForKeepAlive(
+@@ -6411,26 +6402,11 @@ ChromeContentBrowserClient::CreateURLLoaderThrottlesForKeepAlive(
    Profile* profile = Profile::FromBrowserContext(browser_context);
    CHECK(profile, base::NotFatalUntil::M163);
  
@@ -728,7 +728,7 @@ diff --git a/chrome/browser/page_load_metrics/page_load_metrics_initialize.cc b/
 diff --git a/chrome/browser/policy/BUILD.gn b/chrome/browser/policy/BUILD.gn
 --- a/chrome/browser/policy/BUILD.gn
 +++ b/chrome/browser/policy/BUILD.gn
-@@ -1530,7 +1530,7 @@ source_set("impl") {
+@@ -1531,7 +1531,7 @@ source_set("impl") {
    if (is_win) {
      sources += [ "browser_dm_token_storage_win.cc" ]
      deps += [
@@ -737,7 +737,7 @@ diff --git a/chrome/browser/policy/BUILD.gn b/chrome/browser/policy/BUILD.gn
        "//chrome/credential_provider/common:common_constants",
      ]
    }
-@@ -1546,7 +1546,7 @@ source_set("impl") {
+@@ -1547,7 +1547,7 @@ source_set("impl") {
        "status_provider/updater_status_and_value_provider.h",
      ]
      deps += [
@@ -1756,7 +1756,7 @@ diff --git a/components/omnibox/common/android/java/src/org/chromium/components/
 diff --git a/components/omnibox/common/omnibox_features.cc b/components/omnibox/common/omnibox_features.cc
 --- a/components/omnibox/common/omnibox_features.cc
 +++ b/components/omnibox/common/omnibox_features.cc
-@@ -792,6 +792,7 @@ static int64_t JNI_OmniboxFeatureMap_GetNativeMap(JNIEnv* env) {
+@@ -798,6 +798,7 @@ static int64_t JNI_OmniboxFeatureMap_GetNativeMap(JNIEnv* env) {
  // implementation. On Android, enabling this flag will disable the legacy Java
  // implementation.
  BASE_FEATURE(kPlatformAgnosticXGeo, ENABLED);

@@ -1314,7 +1314,7 @@ diff --git a/chrome/browser/android/thin_webview/chrome_thin_webview_initializer
 diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
-@@ -7140,7 +7140,9 @@ ChromeContentBrowserClient::
+@@ -7154,7 +7154,9 @@ ChromeContentBrowserClient::
  }
  
  bool ChromeContentBrowserClient::WillInterceptWebSocket(
@@ -1325,7 +1325,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
    if (!frame) {
      return false;
-@@ -7175,9 +7177,11 @@ ChromeContentBrowserClient::GetWebSocketOptions(
+@@ -7189,9 +7191,11 @@ ChromeContentBrowserClient::GetWebSocketOptions(
  }
  
  void ChromeContentBrowserClient::CreateWebSocket(

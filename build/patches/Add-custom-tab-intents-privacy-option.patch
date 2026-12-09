@@ -352,7 +352,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/setting
 diff --git a/chrome/browser/flags/android/chrome_feature_list.cc b/chrome/browser/flags/android/chrome_feature_list.cc
 --- a/chrome/browser/flags/android/chrome_feature_list.cc
 +++ b/chrome/browser/flags/android/chrome_feature_list.cc
-@@ -931,7 +931,9 @@ BASE_FEATURE(kLongScreenshotsNumViewports, base::FEATURE_DISABLED_BY_DEFAULT);
+@@ -932,7 +932,9 @@ BASE_FEATURE(kLongScreenshotsNumViewports, base::FEATURE_DISABLED_BY_DEFAULT);
  // Enables an experimental feature which forces mayLaunchUrl to use a different
  // storage partition. This may reduce performance. This should not be enabled by
  // default.
@@ -366,7 +366,7 @@ diff --git a/chrome/browser/flags/android/chrome_feature_list.cc b/chrome/browse
 diff --git a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 --- a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 +++ b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
-@@ -1393,6 +1393,8 @@ public abstract class ChromeFeatureList {
+@@ -1394,6 +1394,8 @@ public abstract class ChromeFeatureList {
                      MIGRATE_MANAGEMENT_TO_WEBUI_ON_MOBILE,
                      /* defaultValue= */ true,
                      /* defaultValueInTests= */ true);
@@ -375,7 +375,7 @@ diff --git a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/f
      public static final CachedFlag sMostVisitedTilesReselect =
              newCachedFlag(MOST_VISITED_TILES_RESELECT, false);
      public static final CachedFlag sMoveToFrontInLaunchIntentDispatcher =
-@@ -1702,6 +1704,7 @@ public abstract class ChromeFeatureList {
+@@ -1703,6 +1705,7 @@ public abstract class ChromeFeatureList {
                      sMaliciousApkDownloadCheck,
                      sMigrateManagementToWebUIOnMobile,
                      sMostVisitedTilesReselect,

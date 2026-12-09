@@ -205,7 +205,7 @@ diff --git a/content/browser/network/reporting_service_proxy.cc b/content/browse
 diff --git a/content/browser/renderer_host/render_frame_host_impl.cc b/content/browser/renderer_host/render_frame_host_impl.cc
 --- a/content/browser/renderer_host/render_frame_host_impl.cc
 +++ b/content/browser/renderer_host/render_frame_host_impl.cc
-@@ -17927,12 +17927,6 @@ void RenderFrameHostImpl::MaybeGenerateCrashReport(
+@@ -17940,12 +17940,6 @@ void RenderFrameHostImpl::MaybeGenerateCrashReport(
        }
      }
    }

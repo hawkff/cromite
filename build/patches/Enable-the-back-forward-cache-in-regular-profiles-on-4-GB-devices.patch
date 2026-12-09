@@ -56,7 +56,7 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 diff --git a/chrome/browser/android/tab_web_contents_delegate_android.cc b/chrome/browser/android/tab_web_contents_delegate_android.cc
 --- a/chrome/browser/android/tab_web_contents_delegate_android.cc
 +++ b/chrome/browser/android/tab_web_contents_delegate_android.cc
-@@ -796,7 +796,8 @@ void TabWebContentsDelegateAndroid::ExitPictureInPicture() {
+@@ -801,7 +801,8 @@ void TabWebContentsDelegateAndroid::ExitPictureInPicture() {
  
  bool TabWebContentsDelegateAndroid::IsBackForwardCacheSupported(
      content::WebContents& web_contents) {

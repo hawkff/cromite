@@ -268,7 +268,7 @@ diff --git a/third_party/blink/renderer/platform/loader/fetch/resource_fetcher.h
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
 +++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-@@ -6759,6 +6759,10 @@
+@@ -6775,6 +6775,10 @@
        name: "SVGPathDataAPI",
        status: "experimental",
      },

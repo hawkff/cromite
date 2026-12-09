@@ -26275,7 +26275,7 @@ new file mode 100644
 diff --git a/content/browser/loader/navigation_url_loader_impl.cc b/content/browser/loader/navigation_url_loader_impl.cc
 --- a/content/browser/loader/navigation_url_loader_impl.cc
 +++ b/content/browser/loader/navigation_url_loader_impl.cc
-@@ -1626,7 +1626,7 @@ void NavigationURLLoaderImpl::OnReceiveRedirect(
+@@ -1680,7 +1680,7 @@ void NavigationURLLoaderImpl::OnReceiveRedirect(
        bypass_redirect_checks = bypass_redirect_checks_;
      }
  
@@ -26298,7 +26298,7 @@ diff --git a/content/browser/renderer_host/render_frame_host_impl.cc b/content/b
  
  #include "content/browser/renderer_host/render_frame_host_impl.h"
  
-@@ -3979,6 +3983,12 @@ void RenderFrameHostImpl::ExecuteJavaScriptMethod(
+@@ -3985,6 +3989,12 @@ void RenderFrameHostImpl::ExecuteJavaScriptMethod(
        std::move(callback));
  }
  
