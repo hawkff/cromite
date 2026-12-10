@@ -1,13 +1,13 @@
 From: hawkff <109485367+hawkff@users.noreply.github.com>
 Date: Tue, 17 Nov 2026 11:51:04 +0000
-Subject: Check for updates in the hawkff/cromite releases
+Subject: Check for updates in the hawkff/serenitty releases
 
 The update check sent a HEAD request for the arm64_ChromePublic.apk file of
 the latest uazo/cromite release, read the version from the redirect, and
 offered that file in the menu when it was newer. Those builds have another
 package name and signing key, so they cannot update this browser: installing
 one adds a second browser next to it. The check and the download now use the
-latest hawkff/cromite release, with the same file names.
+latest hawkff/serenitty release, with the same file names.
 
 When no release is found, the check is meant to wait one hour before it tries
 again, but the stored time made it due at once, so the request was sent again
@@ -28,8 +28,8 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/omaha/inline/Br
      private static final String TAG = "BromiteInlineUpdateController";
 -    private final String REDIRECT_URL_PREFIX = "https://github.com/uazo/cromite/releases/download/";
 -    private static final String UPDATE_VERSION_URL = "https://github.com/uazo/cromite/releases/latest/download/";
-+    private final String REDIRECT_URL_PREFIX = "https://github.com/hawkff/cromite/releases/download/";
-+    private static final String UPDATE_VERSION_URL = "https://github.com/hawkff/cromite/releases/latest/download/";
++    private final String REDIRECT_URL_PREFIX = "https://github.com/hawkff/serenitty/releases/download/";
++    private static final String UPDATE_VERSION_URL = "https://github.com/hawkff/serenitty/releases/latest/download/";
      private final String UPSTREAM_VERSION_URL = "";
      public static final String VULNERABLE_VERSION_DOC_URL = "";
  
@@ -38,7 +38,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/omaha/inline/Br
                              redirectURL = redirectURL.substring(REDIRECT_URL_PREFIX.length());
                              // adapt url
 -                            // example https://github.com/uazo/cromite/releases/download/v114.0.5735.199-af55aa0ddfc47fbaffafd60c385d4c43c7c5ad0c
-+                            // example https://github.com/hawkff/cromite/releases/download/v114.0.5735.199-af55aa0ddfc47fbaffafd60c385d4c43c7c5ad0c
++                            // example https://github.com/hawkff/serenitty/releases/download/v114.0.5735.199-af55aa0ddfc47fbaffafd60c385d4c43c7c5ad0c
                              String[] url_parts = redirectURL.split(Pattern.quote("-"));
                              if (url_parts.length > 0) {
                                  redirectURL = url_parts[0].substring(1);

@@ -4,35 +4,38 @@ Subject: Download filter lists and components from the project site
 
 The ad block filter lists came from uazo.github.io, the "Cromite
 experimental filters" list from raw.githubusercontent.com/uazo, and the
-component update manifest from uazo.github.io. All three now come from
-one base address, defined as CROMITE_STATIC_FILES_URL in
-components/cromite/static_files_url.h, with the same file names:
+component update manifest from uazo.github.io.
 
-  filters/<list>.txt                  filter lists
-  filters/experimental-cromite-filters.txt
-  components/query4_0.json            component update manifest
+The filter lists, including the experimental filters, now have fixed
+addresses under https://hawkff.github.io/cromite/filters/ with the same
+file names. Profiles store these addresses as the identities of the
+lists, so they never change, even when the project site moves. Later
+patches download every list from its publisher, never from these
+addresses.
 
-The download address of the fonts pack comes from the manifest, so it
-moves with the manifest.
+The component update manifest comes from the project site, defined as
+CROMITE_STATIC_FILES_URL in components/cromite/static_files_url.h, at
+components/query4_0.json. The download address of the fonts pack comes
+from the manifest, so it moves with the manifest.
 
 The summary of the setting for snippets and other privileged filters
 showed the address of one list. It now names the two lists that may use
 privileged filters.
 
-When the base address cannot be reached, installed lists stay in use.
-A list that was never downloaded is retried with a growing delay of up
-to one hour, and the component manifest is requested again at the next
-component update check, every five hours.
+When a download fails, installed lists stay in use. A list that was
+never downloaded is retried with a growing delay of up to one hour, and
+the component manifest is requested again at the next component update
+check, every five hours.
 
 License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 ---
  components/adblock/core/subscription/BUILD.gn          |  1 +
- .../adblock/core/subscription/subscription_config.cc   |  5 +++--
+ .../adblock/core/subscription/subscription_config.cc   |  6 ++++--
  components/component_updater/BUILD.gn                  |  1 +
  .../component_updater_url_constants.cc                 |  4 +++-
  components/cromite/BUILD.gn                            |  3 +++
  components/cromite/static_files_url.h                  | 10 ++++++++++
- 6 files changed, 21 insertions(+), 3 deletions(-)
+ 6 files changed, 22 insertions(+), 3 deletions(-)
  create mode 100644 components/cromite/BUILD.gn
  create mode 100644 components/cromite/static_files_url.h
 
@@ -50,7 +53,7 @@ diff --git a/components/adblock/core/subscription/BUILD.gn b/components/adblock/
 diff --git a/components/adblock/core/subscription/subscription_config.cc b/components/adblock/core/subscription/subscription_config.cc
 --- a/components/adblock/core/subscription/subscription_config.cc
 +++ b/components/adblock/core/subscription/subscription_config.cc
-@@ -25,13 +25,14 @@
+@@ -25,13 +25,15 @@
  #include "base/strings/string_util.h"
  #include "components/adblock/core/common/adblock_constants.h"
  #include "components/adblock/core/resources/grit/adblock_resources.h"
@@ -62,11 +65,12 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
  
  std::string GetHost() {
 -  GURL url("https://uazo.github.io/cromite/filters/");
-+  GURL url(CROMITE_STATIC_FILES_URL "filters/");
++  // List identities only (stored in profiles); never change, never fetched.
++  GURL url("https://hawkff.github.io/cromite/filters/");
    if (!g_port_for_testing) {
      return url.spec();
    }
-@@ -287,7 +288,7 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -287,7 +289,7 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
         SubscriptionUiVisibility::Visible,
         SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
         SubscriptionPrivilegedFilterStatus::AllowedAndChecked},
@@ -127,7 +131,7 @@ new file mode 100644
 +// filter lists under "filters/" and the component update manifest under
 +// "components/". It is a string literal so that callers can append a path
 +// at compile time.
-+#define CROMITE_STATIC_FILES_URL "https://hawkff.github.io/cromite/"
++#define CROMITE_STATIC_FILES_URL "https://hawkff.github.io/serenitty/"
 +
 +#endif  // COMPONENTS_CROMITE_STATIC_FILES_URL_H_
 --

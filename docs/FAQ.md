@@ -27,7 +27,7 @@ No.
 ## Is Cromite on F-Droid?
 It is not on the official F-Droid repository.
 
-The update check in the browser reads the [releases of this repository](https://github.com/hawkff/cromite/releases). See [Automatic updates](AUTOMATIC_UPDATES.md).
+The update check in the browser reads the [releases of this repository](https://github.com/hawkff/serenitty/releases). See [Automatic updates](AUTOMATIC_UPDATES.md).
 
 ## Using Cromite will favour the monopoly of the Chromium/Blink engine, why do you develop and maintain Cromite?
 

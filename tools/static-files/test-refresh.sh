@@ -8,7 +8,7 @@ mkdir -p "$t/repo/build/components" "$t/site/filters"
 head -c 4096 /dev/urandom > "$t/repo/build/components/fonts_component.zip"
 sha=$(sha256sum "$t/repo/build/components/fonts_component.zip" | cut -d' ' -f1)
 cat > "$t/repo/build/components/query4_0.json" <<EOF
-)]}' {"urls": [ { "url": "https://hawkff.github.io/cromite/components/fonts_component.zip" } ],
+)]}' {"urls": [ { "url": "https://hawkff.github.io/serenitty/components/fonts_component.zip" } ],
 "out": { "sha256": "${sha^^}" }, "size": 4096 }
 EOF
 # A file the site no longer serves must go.

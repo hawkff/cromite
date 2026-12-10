@@ -1,16 +1,15 @@
 From: hawkff <109485367+hawkff@users.noreply.github.com>
 Date: Tue, 17 Nov 2026 22:53:37 +0000
-Subject: Point document links at the hawkff/cromite repository
+Subject: Point document links at the hawkff/serenitty repository
 
 The first run screen linked the ad blocking, privacy policy and
-automatic updates documents of uazo/cromite, and the help entry of the
-legacy ad block settings linked its BROMITE_LEGACY_ADBLOCK document.
-These links now open the same documents in the docs directory of
-hawkff/cromite on the main branch.
+automatic updates documents of uazo/cromite. These links now open the
+same documents in the docs directory of hawkff/serenitty on the main
+branch.
 
 On desktop builds, the help menu opened the uazo/cromite issue list and
-the About page linked www.cromite.org. Both now open the hawkff/cromite
-repository.
+the About page linked www.cromite.org. Both now open the
+hawkff/serenitty repository.
 
 License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 ---
@@ -26,15 +25,15 @@ diff --git a/chrome/browser/ui/android/strings/cromite_android_chrome_strings_gr
  
      <message name="IDS_PRIVACY_LINK1" desc="URL for Bromite wiki page about ad blocking" translateable="false">
 -        https://github.com/uazo/cromite/blob/master/docs/ADBLOCKING.md
-+        https://github.com/hawkff/cromite/blob/main/docs/ADBLOCKING.md
++        https://github.com/hawkff/serenitty/blob/main/docs/ADBLOCKING.md
      </message>
      <message name="IDS_PRIVACY_LINK2" desc="URL for privacy policy for the ad block updater" translateable="false">
 -        https://github.com/uazo/cromite/blob/master/docs/PRIVACY_POLICY.md
-+        https://github.com/hawkff/cromite/blob/main/docs/PRIVACY_POLICY.md
++        https://github.com/hawkff/serenitty/blob/main/docs/PRIVACY_POLICY.md
      </message>
      <message name="IDS_PRIVACY_LINK3" desc="URL for Bromite wiki page about automatic updates" translateable="false">
 -        https://github.com/uazo/cromite/blob/master/docs/AUTOMATIC_UPDATES.md
-+        https://github.com/hawkff/cromite/blob/main/docs/AUTOMATIC_UPDATES.md
++        https://github.com/hawkff/serenitty/blob/main/docs/AUTOMATIC_UPDATES.md
      </message>
      <message name="IDS_PRIVACY_LINK4" desc="URL for privacy policy for the Bromite auto updater" translateable="false">
          https://docs.github.com/en/github/site-policy/github-privacy-statement#github-pages
@@ -46,7 +45,7 @@ diff --git a/chrome/common/url_constants.h b/chrome/common/url_constants.h
  
  inline constexpr char kChromeHelpViaWebUIURL[] =
 -    "https://github.com/uazo/cromite/issues";
-+    "https://github.com/hawkff/cromite";
++    "https://github.com/hawkff/serenitty";
  #if BUILDFLAG(IS_CHROMEOS)
  inline constexpr char kChromeOsHelpViaWebUIURL[] =
  #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
@@ -55,7 +54,7 @@ diff --git a/chrome/common/url_constants.h b/chrome/common/url_constants.h
  
  // The URL for the Chromium project used in the About dialog.
 -inline constexpr char16_t kChromiumProjectURL[] = u"https://www.cromite.org/";
-+inline constexpr char16_t kChromiumProjectURL[] = u"https://github.com/hawkff/cromite";
++inline constexpr char16_t kChromiumProjectURL[] = u"https://github.com/hawkff/serenitty";
  #if BUILDFLAG(IS_CHROMEOS)
  static_assert(std::u16string_view(kChromiumProjectURL) ==
                ash::chrome_external_urls::kChromiumProjectURL);

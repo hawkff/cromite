@@ -1,6 +1,6 @@
 # Static files
 
-The browser downloads its fonts pack from https://hawkff.github.io/cromite/.
+The browser downloads its fonts pack from https://hawkff.github.io/serenitty/.
 GitHub Pages publishes that site from the `pages` branch of this repository.
 Filter lists are not served here: the browser downloads each list from its
 publisher.
@@ -39,7 +39,7 @@ replace the contents of the site directory, removing files the site no longer
 serves. It never commits or pushes.
 
 Environment variables:
-- `BASE`: the site address, default `https://hawkff.github.io/cromite/`.
+- `BASE`: the site address, default `https://hawkff.github.io/serenitty/`.
 - `FONTS_URL`: the fonts download address written into the manifest.
 - `REPO`: the repository checkout, default the one this directory belongs to.
 

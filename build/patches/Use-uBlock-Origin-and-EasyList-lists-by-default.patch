@@ -46,7 +46,7 @@ diff --git a/components/adblock/content/browser/factories/subscription_service_f
 diff --git a/components/adblock/core/subscription/subscription_config.cc b/components/adblock/core/subscription/subscription_config.cc
 --- a/components/adblock/core/subscription/subscription_config.cc
 +++ b/components/adblock/core/subscription/subscription_config.cc
-@@ -56,6 +56,26 @@ GURL ProjectCopyUrl(std::string_view file) {
+@@ -57,6 +57,26 @@ GURL ProjectCopyUrl(std::string_view file) {
    return GURL(base::StrCat({GetHost(), file}));
  }
  
@@ -73,7 +73,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
  // An optional HaGeZi list, with the jsDelivr mirror named by its publisher as
  // the fallback.
  adblock::KnownSubscriptionInfo HageziList(std::string_view file,
-@@ -93,6 +113,12 @@ const GURL& AntiCVUrl() {
+@@ -94,6 +114,12 @@ const GURL& AntiCVUrl() {
    return *kAntiCV;
  }
  
@@ -86,7 +86,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
  const GURL& DefaultSubscriptionUrl() {
    static const base::NoDestructor<GURL> kEasylistUrl(
        ProjectCopyUrl("easylist.txt"));
-@@ -145,6 +171,11 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -146,6 +172,11 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
    // align the C++ representation, better to update it manually because it also
    // contains visibility and first run behavior options.
    static const base::NoDestructor<std::vector<KnownSubscriptionInfo>> recommendations({
@@ -98,7 +98,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
        {DefaultSubscriptionUrl(),
         "EasyList",
         {"en"},
-@@ -152,12 +183,45 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -153,12 +184,45 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
         SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
         SubscriptionPrivilegedFilterStatus::Forbidden,
         ProjectCopyUrl("easylist.txt"),
@@ -146,7 +146,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
         SubscriptionPrivilegedFilterStatus::Forbidden,
         ProjectCopyUrl("badblock_lite.txt"),
         GURL("https://badblock.celenity.dev/abp/badblock_lite.txt")},
-@@ -165,7 +229,7 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -166,7 +230,7 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
         "badmojr/1Hosts",
         {"en"},
         SubscriptionUiVisibility::Visible,
@@ -155,7 +155,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
         SubscriptionPrivilegedFilterStatus::Forbidden,
         ProjectCopyUrl("badmojr-1Hosts-master-Lite-adblock.txt"),
         GURL("https://raw.githubusercontent.com/badmojr/1Hosts/master/Lite/"
-@@ -377,18 +441,6 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -378,18 +442,6 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
         SubscriptionUiVisibility::Invisible,
         SubscriptionFirstRunBehavior::Ignore,  // in bromite
         SubscriptionPrivilegedFilterStatus::Forbidden},
@@ -174,7 +174,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
        {ProjectCopyUrl("fanboy-notifications.txt"),
         "Fanboy's Notifications Blocking List",
         {},
-@@ -397,14 +449,6 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -398,14 +450,6 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
         SubscriptionPrivilegedFilterStatus::Forbidden,
         ProjectCopyUrl("fanboy-notifications.txt"),
         EasylistDownloadsUrl("fanboy-notifications.txt")},
