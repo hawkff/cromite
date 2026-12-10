@@ -10,14 +10,14 @@
 #
 # Environment:
 #   BASE       base address the browser downloads the static files from
-#              default https://hawkff.github.io/cromite/
+#              default https://hawkff.github.io/serenitty/
 #   FONTS_URL  download address of fonts_component.zip written into the manifest
 #              default ${BASE}components/fonts_component.zip
 #   REPO       repository checkout, default the one this script is in
 set -euo pipefail
 
 site=${1:?usage: refresh.sh SITE_DIR}
-BASE=${BASE:-https://hawkff.github.io/cromite/}
+BASE=${BASE:-https://hawkff.github.io/serenitty/}
 FONTS_URL=${FONTS_URL:-${BASE}components/fonts_component.zip}
 here=$(dirname "$(readlink -f "$0")")
 REPO=${REPO:-$(dirname "$(dirname "$here")")}

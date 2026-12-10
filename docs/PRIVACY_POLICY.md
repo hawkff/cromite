@@ -3,14 +3,14 @@
 ## SUMMARY
 This document describes the features in Cromite that communicate with third-party services: some of these settings are active by default but can be easy deactivated via the user interface.
 -	Automatic browser update check (disabled by default)
-<br>When it is on, Cromite sends one request at most once a day for the latest release file of https://github.com/hawkff/cromite
+<br>When it is on, Cromite sends one request at most once a day for the latest release file of https://github.com/hawkff/serenitty
 
 -	Download of selected adblock subscription (enabled by default)
 <br>Cromite checks the subscriptions selected in the adblock section about every 12 hours and downloads a list again when its own expiry time has passed.
 By default, some subscriptions are automatically selected. Cromite downloads each list from its publisher, such as uBlock Origin's GitHub site or easylist.to; [ADBLOCKING.md](ADBLOCKING.md#updates) lists them. When the first download of a list cannot reach its publisher, Cromite tries the publisher's second address if the list has one.
 
 -	Download of the fonts pack for fingerprinting protection (enabled by default)
-<br>Cromite downloads the fonts pack once per installation from https://hawkff.github.io/cromite/components/.
+<br>Cromite downloads the fonts pack once per installation from https://hawkff.github.io/serenitty/components/.
 
 Each server that answers one of these requests, GitHub for the project site and the list publishers for the filter lists, receives the requesting IP address and the request headers, including the user agent. The project gets no access logs. See the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
@@ -82,7 +82,7 @@ In Android, the installation of PWAs is disabled and cannot be re-enabled.
 
 Cromite does not download or update any google components.
 
-The fonts fingerprinting protection is on by default. While it is on, Cromite downloads a pack of about 60 MB with the fonts it uses for that protection from https://hawkff.github.io/cromite/components/fonts_component.zip. It downloads the pack once per installation. It requests the component manifest about a minute after start and then every 5 hours until the pack is installed. Once the pack is installed, no connection is made again. Turning the protection off stops these requests.
+The fonts fingerprinting protection is on by default. While it is on, Cromite downloads a pack of about 60 MB with the fonts it uses for that protection from https://hawkff.github.io/serenitty/components/fonts_component.zip. It downloads the pack once per installation. It requests the component manifest about a minute after start and then every 5 hours until the pack is installed. Once the pack is installed, no connection is made again. Turning the protection off stops these requests.
 GitHub serves these files, so GitHub receives the requesting IP address and the request headers, including the user agent. The project gets no access logs. See the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 #### NETWORK TIME
