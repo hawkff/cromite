@@ -10,6 +10,17 @@ defaults.
 - No Google Play services.
 - DNS lookups go to [Quad9](https://quad9.net) over HTTPS by default.
 
+## Contents
+
+- [Features](#features)
+  - [Ad blocking](#ad-blocking)
+  - [Privacy](#privacy)
+  - [Security](#security)
+- [Privacy limits](#privacy-limits)
+- [Documentation](#documentation)
+- [Credits](#credits)
+- [License](#license)
+
 ## Features
 
 ### Ad blocking
@@ -58,7 +69,7 @@ depends on staying anonymous, for example as a journalist or in a country that
 restricts free speech, use [Tor Browser](https://www.torproject.org/download/).
 
 Changing how a browser behaves can break sites. Report what you find in the
-[issue tracker](https://github.com/hawkff/cromite/issues).
+[issue tracker](https://github.com/hawkff/serenitty/issues).
 
 ## Documentation
 
