@@ -4,9 +4,10 @@ Serenitty is a hardened Android browser built on
 [Cromite](https://github.com/uazo/cromite). It ships with strict privacy
 defaults.
 
-- Ads and trackers are blocked with filter lists from their publishers.
-- DeGoogled: no Google account, sign-in or sync, and no need for Google Play
-  services.
+- Ads and trackers are blocked by [adblock-rust](https://github.com/brave/adblock-rust)
+  with the default lists of uBlock Origin and Brave, each downloaded from its
+  publisher.
+- No Google Play services.
 - DNS lookups go to [Quad9](https://quad9.net) over HTTPS by default.
 
 ## Features
@@ -15,8 +16,12 @@ defaults.
 
 | Feature | What it does |
 |---|---|
-| Filter lists at startup | Holds the first page until the filter lists are loaded, so no ad slips through at launch. |
+| adblock-rust engine | Blocks requests and hides page elements with the filter syntax of uBlock Origin and Adblock Plus lists, including procedural rules such as `:has-text()`. |
+| Page scripts from the lists | Runs the uBlock Origin scriptlets that filter lists call to remove ads and pop-ups that blocking alone misses. The scriptlets are built into the browser; a list cannot add code. |
+| Default lists | uBlock Origin's lists, EasyList, EasyPrivacy, URLhaus, Peter Lowe's list, cookie notice lists, Brave's lists, 1Hosts Lite, and the regional lists for your language. HaGeZi lists are available in settings. |
 | Lists from their publishers | Downloads each filter list from the site that publishes it. |
+| Tracking parameters | Removes the tracking parameters that filter lists name, such as `fbclid` and `gclid`, from the address of pages and frames you open. |
+| Filter lists at startup | Holds the first page until the filter lists are loaded, so no ad slips through at launch. |
 | Allowed sites | Lets ads through on sites you choose, from the Ads site setting. |
 | "Site not working?" | Lists the protections that most often break a site, each with a switch for that site only. Opens from page info. |
 
@@ -69,6 +74,12 @@ Changing how a browser behaves can break sites. Report what you find in the
 - [Cromite](https://github.com/uazo/cromite) by uazo, the base of Serenitty.
 - [Bromite](https://github.com/bromite/bromite) by csagan5, the base of
   Cromite.
+- [adblock-rust](https://github.com/brave/adblock-rust) by Brave, the ad
+  blocking engine.
+- [uBlock Origin](https://github.com/gorhill/uBlock) by Raymond Hill, for the
+  scriptlets and replacement resources built into the browser.
+- The authors of the filter lists: uBlock Origin, EasyList, Brave, Peter Lowe,
+  Fanboy, 1Hosts, malware-filter, HaGeZi and the regional lists.
 - Patches that came through Bromite and Cromite from
   [ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium),
   [Iridium](https://github.com/iridium-browser),
