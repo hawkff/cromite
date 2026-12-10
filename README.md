@@ -10,8 +10,24 @@ defaults.
 - No Google Play services.
 - DNS lookups go to [Quad9](https://quad9.net) over HTTPS by default.
 
+## Install
+
+[<img src="docs/images/badge_obtainium.png" alt="Get it on Obtainium" height="48">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22xyz.serenitty.browser%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fhawkff%2Fserenitty%22%2C%22author%22%3A%22hawkff%22%2C%22name%22%3A%22Serenitty%22%7D)
+
+Or download `arm64_ChromePublic.apk` from the
+[latest release](https://github.com/hawkff/serenitty/releases/latest). It
+runs on 64-bit ARM devices with Android 10 or later.
+
+Verification info:
+- Package name: `xyz.serenitty.browser`
+- SHA-256 hash of the signing certificate:
+  ```
+  1E:6F:12:44:4E:F3:6C:9D:F8:E1:D9:08:2D:62:7C:C6:E4:9F:65:5A:FE:70:EC:48:35:9D:61:05:0A:4B:90:61
+  ```
+
 ## Contents
 
+- [Install](#install)
 - [Features](#features)
   - [Ad blocking](#ad-blocking)
   - [Privacy](#privacy)
