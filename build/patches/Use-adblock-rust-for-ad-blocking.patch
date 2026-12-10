@@ -6798,7 +6798,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
  
  namespace {
  int g_port_for_testing = 0;
-@@ -497,6 +498,19 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -498,6 +499,19 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
    return *recommendations;
  }
  

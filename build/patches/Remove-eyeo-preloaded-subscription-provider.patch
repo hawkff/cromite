@@ -447,7 +447,7 @@ deleted file mode 100644
 diff --git a/components/adblock/core/subscription/subscription_config.cc b/components/adblock/core/subscription/subscription_config.cc
 --- a/components/adblock/core/subscription/subscription_config.cc
 +++ b/components/adblock/core/subscription/subscription_config.cc
-@@ -537,13 +537,6 @@ GURL config::GetDownloadUrl(const GURL& url) {
+@@ -538,13 +538,6 @@ GURL config::GetDownloadUrl(const GURL& url) {
    return GURL();
  }
  

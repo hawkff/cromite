@@ -988,7 +988,7 @@ diff --git a/components/adblock/core/subscription/filtering_configuration_mainta
 diff --git a/components/adblock/core/subscription/subscription_config.cc b/components/adblock/core/subscription/subscription_config.cc
 --- a/components/adblock/core/subscription/subscription_config.cc
 +++ b/components/adblock/core/subscription/subscription_config.cc
-@@ -101,11 +101,6 @@ const GURL& AdblockBaseFilterListUrl() {
+@@ -102,11 +102,6 @@ const GURL& AdblockBaseFilterListUrl() {
    return *kAdblockBaseFilterListUrl;
  }
  
@@ -1000,7 +1000,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
  const GURL& AntiCVUrl() {
    static const base::NoDestructor<GURL> kAntiCV(GetHost() + "abp-filters-anti-cv.txt");
    return *kAntiCV;
-@@ -399,11 +394,6 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -400,11 +395,6 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
         SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
         ProjectCopyUrl("turkish-filters.txt"),
         EasylistDownloadsUrl("turkish-filters.txt")},

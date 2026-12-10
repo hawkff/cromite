@@ -960,7 +960,7 @@ diff --git a/components/adblock/core/subscription/subscription.h b/components/ad
 diff --git a/components/adblock/core/subscription/subscription_config.cc b/components/adblock/core/subscription/subscription_config.cc
 --- a/components/adblock/core/subscription/subscription_config.cc
 +++ b/components/adblock/core/subscription/subscription_config.cc
-@@ -118,12 +118,6 @@ const GURL& DefaultSubscriptionUrl() {
+@@ -119,12 +119,6 @@ const GURL& DefaultSubscriptionUrl() {
    return *kEasylistUrl;
  }
  

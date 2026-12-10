@@ -30,7 +30,7 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 diff --git a/components/adblock/core/subscription/subscription_config.cc b/components/adblock/core/subscription/subscription_config.cc
 --- a/components/adblock/core/subscription/subscription_config.cc
 +++ b/components/adblock/core/subscription/subscription_config.cc
-@@ -45,7 +45,8 @@ std::string GetHost() {
+@@ -46,7 +46,8 @@ std::string GetHost() {
    return url.ReplaceComponents(replacements).spec();
  }
  
@@ -40,7 +40,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
  GURL EasylistDownloadsUrl(std::string_view file) {
    return GURL(
        base::StrCat({"https://easylist-downloads.adblockplus.org/", file}));
-@@ -75,6 +76,30 @@ adblock::KnownSubscriptionInfo UBlockOriginList(std::string_view file,
+@@ -76,6 +77,30 @@ adblock::KnownSubscriptionInfo UBlockOriginList(std::string_view file,
            GURL(base::StrCat({"https://ublockorigin.pages.dev/filters/", file}))};
  }
  
@@ -71,7 +71,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
  // An optional HaGeZi list, with the jsDelivr mirror named by its publisher as
  // the fallback.
  adblock::KnownSubscriptionInfo HageziList(std::string_view file,
-@@ -161,6 +186,10 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -162,6 +187,10 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
        UBlockOriginList("privacy.min.txt", "uBlock filters - Privacy"),
        UBlockOriginList("unbreak.min.txt", "uBlock filters - Unbreak"),
        UBlockOriginList("quick-fixes.min.txt", "uBlock filters - Quick fixes"),
@@ -82,7 +82,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
        {DefaultSubscriptionUrl(),
         "EasyList",
         {"en"},
-@@ -197,6 +226,21 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -198,6 +227,21 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
         SubscriptionFirstRunBehavior::SubscribeAtFirstRun,
         GURL("https://ublockorigin.github.io/uAssetsCDN/thirdparties/"
              "easylist-cookies.txt")},
@@ -104,7 +104,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
        {ProjectCopyUrl("badblock_lite.txt"),
         "Celenity/BadBlock Lite",
         {"en"},
-@@ -208,7 +252,7 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -209,7 +253,7 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
         "badmojr/1Hosts",
         {"en"},
         SubscriptionUiVisibility::Visible,
@@ -113,7 +113,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
         ProjectCopyUrl("badmojr-1Hosts-master-Lite-adblock.txt"),
         GURL("https://raw.githubusercontent.com/badmojr/1Hosts/master/Lite/"
              "adblock.txt")},
-@@ -218,42 +262,48 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -219,42 +263,48 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
         SubscriptionUiVisibility::Visible,
         SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
         ProjectCopyUrl("abpindo.txt"),
@@ -168,7 +168,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
        {ProjectCopyUrl("easylistdutch.txt"),
         "EasyList Dutch",
         {"nl"},
-@@ -267,21 +317,23 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -268,21 +318,23 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
         SubscriptionUiVisibility::Visible,
         SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
         ProjectCopyUrl("easylistgermany.txt"),
@@ -195,7 +195,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
        {ProjectCopyUrl("easylistitaly.txt"),
         "EasyList Italy",
         {"it"},
-@@ -295,14 +347,16 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -296,14 +348,16 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
         SubscriptionUiVisibility::Visible,
         SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
         ProjectCopyUrl("easylistlithuania.txt"),
@@ -214,7 +214,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
        {ProjectCopyUrl("easylistportuguese.txt"),
         "EasyList Portuguese",
         {"pt"},
-@@ -352,35 +406,39 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -353,35 +407,39 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
         SubscriptionUiVisibility::Visible,
         SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
         ProjectCopyUrl("latvianlist.txt"),
@@ -259,7 +259,7 @@ diff --git a/components/adblock/core/subscription/subscription_config.cc b/compo
        {ProjectCopyUrl("turkish-filters.txt"),
         "Turkish Filters",
         {"tr"},
-@@ -388,6 +446,33 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
+@@ -389,6 +447,33 @@ const std::vector<KnownSubscriptionInfo>& config::GetKnownSubscriptions() {
         SubscriptionFirstRunBehavior::SubscribeIfLocaleMatch,
         ProjectCopyUrl("turkish-filters.txt"),
         EasylistDownloadsUrl("turkish-filters.txt")},
